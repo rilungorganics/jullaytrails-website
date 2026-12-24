@@ -424,6 +424,9 @@ const TABS = [
   ['overview', 'Overview'],
   ['prices', 'Prices'],
   ['departures', 'Departures'],
+  ['trips', 'Trips'],
+  ['pages', 'Pages'],
+  ['photos', 'Photos'],
   ['enquiries', 'Enquiries'],
   ['settings', 'Settings'],
 ];
@@ -474,7 +477,7 @@ function go(tab) {
   if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab);
   renderNav();
   clear(mainEl);
-  ({ overview: renderOverview, prices: renderPrices, departures: renderDepartures, enquiries: renderEnquiries, settings: renderSettings })[tab]();
+  ({ overview: renderOverview, prices: renderPrices, departures: renderDepartures, trips: renderTrips, pages: renderPages, photos: renderPhotos, enquiries: renderEnquiries, settings: renderSettings })[tab]();
   window.scrollTo({ top: 0 });
   updateDock();
 }
@@ -489,14 +492,14 @@ async function signOut() {
 // ================================================================= CONTENT (draft / publish)
 function defaults() {
   return {
-    content: { settings: clone(state.catalog.defaults.settings), pricing: {} },
+    content: { settings: clone(state.catalog.defaults.settings), pricing: {}, pages: {}, items: {} },
     collections: { departures: clone(state.catalog.defaults.departures) },
   };
 }
 function normalized(d) {
   const def = defaults();
   return {
-    content: { settings: { ...def.content.settings, ...(d?.content?.settings || {}) }, pricing: d?.content?.pricing || {} },
+    content: { settings: { ...def.content.settings, ...(d?.content?.settings || {}) }, pricing: d?.content?.pricing || {}, pages: d?.content?.pages || {}, items: d?.content?.items || {} },
     collections: { departures: d?.collections?.departures || def.collections.departures },
   };
 }
@@ -506,6 +509,8 @@ async function loadContent() {
   applyServer(r, true);
 }
 function applyServer(r, replaceDraft) {
+  // A save answers with the new draft only; the live copy is unchanged, so keep the one we have.
+  if (r && r.partial && state.server) r = { ...r, published: { ...state.server.published, ...r.published } };
   state.server = r;
   state.base = { content: r.draft.content_meta.version, collections: r.draft.collections_meta.version };
   if (replaceDraft) {
@@ -525,6 +530,7 @@ function differsFromLive() {
 }
 function markDirty() {
   state.dirty = true;
+  state.edits = (state.edits || 0) + 1;
   updateDock();
 }
 function updateDock() {
@@ -562,9 +568,12 @@ async function saveDraft() {
   if (problem) { toast(problem, 'bad'); return false; }
   const { saveBtn } = dockEl._btns;
   saveBtn.disabled = true;
+  const editsAtSend = state.edits || 0;
   try {
     const r = await api('PUT', '/api/admin/content/draft', { content: state.draft.content, collections: state.draft.collections, base: state.base });
     applyServer(r, false);
+    // Take the server's cleaned copy (e.g. typographic quotes) unless something was edited meanwhile.
+    if ((state.edits || 0) === editsAtSend) state.draft = normalized(r.draft);
     state.dirty = false;
     updateDock();
     toast('Draft saved');
@@ -587,6 +596,7 @@ function diffList() {
     add('add', 'Contact', [st.email, st.phone, st.whatsapp && 'WhatsApp ' + st.whatsapp, st.instagram && 'Instagram'].filter(Boolean).join(' · ') || 'contact details');
     for (const [id, p] of Object.entries(d.content.pricing)) if (p.published && p.tiers.length) add('add', 'Price', `${itemName(id)}: ${headline(p)}`);
     for (const g of d.collections.departures) if (g.published) add('add', 'Departures', `${g.title} (${g.dates.length} dates)`);
+    cmsDiff(add, null);
     return out;
   }
   const live = publishedNormalized();
@@ -618,7 +628,39 @@ function diffList() {
   }
   const order = (x) => x.map((g) => g.id).join('|');
   if (order(live.collections.departures.filter((g) => g.published)) !== order(d.collections.departures.filter((g) => g.published)) && live.collections.departures.length) add('chg', 'Departures', 'Order changed');
+  cmsDiff(add, live);
   return out;
+}
+
+// Page and trip changes in the publish summary.
+function cmsDiff(add, live) {
+  const lp = (live && live.content.pages) || {}, dp = state.draft.content.pages || {};
+  for (const sec of state.catalog.pages) {
+    const a = lp[sec.id], b = dp[sec.id];
+    if (stable(a || null) === stable(b || null)) continue;
+    let n = 0;
+    for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) if (stable((a || {})[k] ?? null) !== stable((b || {})[k] ?? null)) n++;
+    add(b ? 'chg' : 'del', 'Page', `${sec.l}: ${b ? `${n} change${n === 1 ? '' : 's'}` : 'back to the original'}`);
+  }
+  const li = (live && live.content.items) || {}, di = state.draft.content.items || {};
+  const orig = (id) => state.catalog.trips.concat(state.catalog.peaks).find((t) => t.id === id);
+  for (const id of new Set([...Object.keys(li), ...Object.keys(di)])) {
+    const a = li[id], b = di[id];
+    if (stable(a || null) === stable(b || null)) continue;
+    const nm = (b && b.data && b.data.n) || (a && a.data && a.data.n) || (orig(id) && orig(id).data.n) || id;
+    if (id.startsWith('new-')) { add(!a ? 'add' : !b ? 'del' : 'chg', 'Trip', `${nm}: ${!a ? 'new' + (b.hidden ? ' (hidden)' : '') : !b ? 'removed' : 'edited'}`); continue; }
+    if (b && b.hidden && !(a && a.hidden)) add('del', 'Trip', `${nm}: hidden from the website`);
+    else if (a && a.hidden && !(b && b.hidden)) add('add', 'Trip', `${nm}: shown again`);
+    if (!b) { if (!(a && a.hidden && !a.data && a.detail === undefined)) add('chg', 'Trip', `${nm}: back to the original`); }
+    else if (stable((a && a.data) ?? null) !== stable(b.data ?? null) || stable(a && a.detail) !== stable(b.detail)) add('chg', 'Trip', `${nm}: edited`);
+  }
+}
+
+async function openPreviewSite() {
+  const win = window.open('about:blank', '_blank');
+  if ((state.dirty || !state.base.content) && !(await saveDraft())) { if (win) win.close(); return; }
+  const u = `${SITE}?jt-preview=draft#home`;
+  if (win) win.location.href = u; else location.href = u;
 }
 
 function previewDraft() {
@@ -631,7 +673,7 @@ function previewDraft() {
       state.dirty ? h('p', { class: 'tp-banner', text: 'You have unsaved edits. Publishing saves them first.' }) : null,
     ],
     foot: [
-      h('a', { class: 'tp-btn', href: SITE, target: '_blank', rel: 'noopener', text: 'Open website' }),
+      h('button', { class: 'tp-btn', type: 'button', text: 'Preview website', title: 'Opens jullaytrails.com with your unpublished changes (only you can see them)', onclick: () => openPreviewSite() }),
       h('button', { class: 'tp-btn primary', type: 'button', text: 'Publish now', disabled: !items.length && !state.dirty, onclick: () => { m.close(); publishDraft(true); } }),
     ],
   });
@@ -654,7 +696,13 @@ async function publishDraft(confirmed = false) {
 }
 
 // ================================================================= PRICES
-const itemById = (id) => state.catalog.items.find((i) => i.id === id);
+// Prices also cover trips added in the studio (they are not in the bundled catalog).
+function priceItems() {
+  const extra = Object.entries(state.draft.content.items || {}).filter(([id, ov]) => id.startsWith('new-') && ov && ov.data)
+    .map(([id, ov]) => ({ id, name: ov.data.n, group: 'New trips', duration: ov.kind === 'peak' ? `${ov.data.nd || ''} days` : ov.data.d || '', difficulty: ov.kind === 'peak' ? ov.data.grade || '' : ov.data.df || '' }));
+  return state.catalog.items.concat(extra);
+}
+const itemById = (id) => priceItems().find((i) => i.id === id);
 const itemName = (id) => (itemById(id) ? itemById(id).name : id);
 function headlineTier(p) {
   if (!p || !p.tiers.length) return null;
@@ -676,12 +724,12 @@ function renderPrices() {
   const list = h('div', { class: 'tp-list' });
   const counts = { all: 0, live: 0, hidden: 0, none: 0 };
   const status = (id) => { const p = state.draft.content.pricing[id]; return !p || !p.tiers.length ? 'none' : p.published ? 'live' : 'hidden'; };
-  for (const it of state.catalog.items) { counts.all++; counts[status(it.id)]++; }
+  for (const it of priceItems()) { counts.all++; counts[status(it.id)]++; }
   const draw = () => {
     clear(list);
     let lastGroup = null;
     const q = priceQuery.toLowerCase();
-    const shown = state.catalog.items.filter((it) => (priceFilter === 'all' || status(it.id) === priceFilter) && (!q || it.name.toLowerCase().includes(q)));
+    const shown = priceItems().filter((it) => (priceFilter === 'all' || status(it.id) === priceFilter) && (!q || it.name.toLowerCase().includes(q)));
     if (!shown.length) put(list, h('p', { class: 'tp-empty', text: 'No trips match.' }));
     for (const it of shown) {
       if (it.group !== lastGroup) { put(list, h('div', { class: 'tp-group-title', text: it.group })); lastGroup = it.group; }
@@ -1124,7 +1172,7 @@ function renderSettings() {
 async function loadSecurity(card) {
   let info;
   try { info = await api('GET', '/api/admin/security'); } catch (e) { put(clear(card), h('p', { class: 'tp-empty', text: errorText(e) })); return; }
-  const labels = { login: 'Signed in', login_failed: 'Wrong password attempt', login_recovery_code: 'Signed in with a recovery code', mfa_enrolled: 'Two-step login turned on', mfa_reset: 'Authenticator changed', mfa_reset_started: 'Authenticator change started', recovery_regenerated: 'New recovery codes made', password_changed: 'Password changed', account_created: 'Admin account created', reauth_failed: 'Wrong password in settings', mfa_bootstrap_failed: 'Wrong setup code', published: 'Published changes', draft_saved: 'Saved draft', draft_discarded: 'Discarded draft', enquiry_updated: 'Updated an enquiry', enquiry_deleted: 'Deleted an enquiry' };
+  const labels = { login: 'Signed in', login_failed: 'Wrong password attempt', login_recovery_code: 'Signed in with a recovery code', mfa_enrolled: 'Two-step login turned on', mfa_reset: 'Authenticator changed', mfa_reset_started: 'Authenticator change started', recovery_regenerated: 'New recovery codes made', password_changed: 'Password changed', account_created: 'Admin account created', reauth_failed: 'Wrong password in settings', mfa_bootstrap_failed: 'Wrong setup code', published: 'Published changes', draft_saved: 'Saved draft', draft_discarded: 'Discarded draft', media_uploaded: 'Uploaded a photo', media_deleted: 'Deleted a photo', enquiry_updated: 'Updated an enquiry', enquiry_deleted: 'Deleted an enquiry' };
   put(clear(card), 
     h('div', { class: 'tp-card-head' }, h('h2', { text: 'Security' }), h('span', { class: 'tp-pill ok', text: 'Two-step login on' })),
     h('dl', { class: 'tp-kv' },
@@ -1202,6 +1250,598 @@ function reauthFlow(kind) {
       }
     } catch (ex) { err.textContent = errorText(ex); go2.disabled = false; go2.textContent = label; }
   });
+}
+
+// ================================================================= PHOTOS (ImageKit, through the API)
+const MEDIA_ROOT = '/jullaytrails';
+const isIK = (u) => typeof u === 'string' && /^https:\/\/ik\.imagekit\.io\//.test(u);
+const thumb = (u, w = 360) => (isIK(u) && !u.includes('?') ? `${u}?tr=w-${w}` : u);
+const IMG_TYPES = /^image\/(jpe?g|png|webp|heic|heif|gif|avif)$/i;
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+const prettySize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+// Shrinks big phone photos before upload (max 2400 px, JPEG 86%) and strips their metadata, including GPS location.
+async function preparePhoto(file) {
+  if (!IMG_TYPES.test(file.type) || /gif/i.test(file.type)) return file;
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { return file; }
+  const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale)), ht = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = ht;
+  canvas.getContext('2d').drawImage(bmp, 0, 0, w, ht);
+  if (bmp.close) bmp.close();
+  const keepPng = /png/i.test(file.type) && file.size < 1500000;
+  const blob = await new Promise((r) => canvas.toBlob(r, keepPng ? 'image/png' : 'image/jpeg', 0.86));
+  if (!blob) return file;
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + (keepPng ? '.png' : '.jpg'), { type: blob.type });
+}
+
+function uploadFile(file, folder, onProgress = () => {}) {
+  return preparePhoto(file).then((f) => new Promise((resolve, reject) => {
+    if (f.size > 95 * 1048576) { reject(new ApiError(413, { message: 'That file is too big (max 95 MB).' })); return; }
+    const ext = EXT[f.type] || (f.name.match(/\.([a-z0-9]{2,5})$/i) || [, 'jpg'])[1].toLowerCase();
+    const name = `u-${(slug(f.name.replace(/\.[^.]+$/, '')) || 'photo').slice(0, 50)}.${ext}`;
+    const fd = new FormData();
+    fd.append('file', f, name);
+    fd.append('fileName', name);
+    fd.append('folder', folder);
+    fd.append('useUniqueFileName', 'true');
+    fd.append('tags', 'jullaytrails,studio');
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', API + '/api/admin/media/upload');
+    xhr.withCredentials = true;
+    if (state.csrf) xhr.setRequestHeader('X-CSRF-Token', state.csrf);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let d = null;
+      try { d = JSON.parse(xhr.responseText); } catch { /* empty */ }
+      if (xhr.status === 201 && d && d.url) { resolve(d); return; }
+      const err = new ApiError(xhr.status, d);
+      if (xhr.status === 401 && d && d.error === 'unauthenticated' && state.phase === 'app') sessionLost();
+      reject(err);
+    };
+    xhr.onerror = () => reject(new ApiError(0, { message: 'Upload failed. Check your connection and try again.' }));
+    xhr.send(fd);
+  }));
+}
+
+function progressRow(name) {
+  const bar = h('i');
+  const row = h('div', { class: 'tp-progress' }, h('span', { text: name }), h('b', {}, bar));
+  return { row, set: (p) => { bar.style.width = `${Math.round(p * 100)}%`; }, done: (ok, msg) => { row.classList.add(ok ? 'ok' : 'bad'); if (msg) row.title = msg; } };
+}
+
+// Uploads chosen files one after another (phones on mobile data cope better), showing progress.
+async function uploadMany(files, folder, box) {
+  const out = [];
+  for (const file of files) {
+    const pr = progressRow(file.name);
+    put(box, pr.row);
+    try { const r = await uploadFile(file, folder, pr.set); pr.set(1); pr.done(true); out.push(r); }
+    catch (e) { pr.done(false, errorText(e)); toast(`${file.name}: ${errorText(e)}`, 'bad'); }
+  }
+  return out;
+}
+
+function fileButton(label, { accept = 'image/*', multiple = false, onFiles, cls = 'tp-btn' }) {
+  const inp = h('input', { type: 'file', accept, multiple: multiple || null, class: 'tp-hidden', onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) onFiles(fs); } });
+  return h('label', { class: cls, role: 'button', tabindex: 0, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } } }, label, inp);
+}
+
+const folderLabel = (p) => (p === MEDIA_ROOT ? 'All photos' : p.slice(MEDIA_ROOT.length + 1).split('/').join(' › '));
+
+// Folder browser used by the Photos tab and the photo picker.
+function mediaBrowser({ folder = MEDIA_ROOT, accept = 'image', onPick, multiple = false, showUsage = false }) {
+  const root = h('div', { class: 'tp-media' });
+  const bar = h('div', { class: 'tp-media-bar' });
+  const chips = h('div', { class: 'tp-chips' });
+  const grid = h('div', { class: 'tp-thumbs' });
+  const prog = h('div', { class: 'tp-progress-box' });
+  let cur = folder;
+  async function load(f) {
+    cur = f;
+    clear(bar); clear(chips); clear(grid);
+    put(bar,
+      cur !== MEDIA_ROOT ? h('button', { class: 'tp-btn sm', type: 'button', text: '← Back', onclick: () => load(cur.replace(/\/[^/]+$/, '') || MEDIA_ROOT) }) : null,
+      h('strong', { class: 'tp-media-path', text: folderLabel(cur) }),
+      fileButton(accept === 'video' ? 'Upload video' : multiple ? 'Upload photos' : 'Upload photo', {
+        cls: 'tp-btn primary sm', accept: accept === 'video' ? 'video/mp4,video/*' : 'image/*', multiple,
+        onFiles: async (files) => {
+          const done = await uploadMany(files, cur, prog);
+          if (!done.length) return;
+          toast(done.length === 1 ? 'Uploaded' : `${done.length} files uploaded`, 'ok');
+          if (onPick && !multiple) { onPick(done[0]); return; }
+          if (onPick && multiple) { onPick(done); return; }
+          load(cur);
+        } }),
+      h('button', { class: 'tp-btn sm', type: 'button', text: '+ Folder', onclick: () => newFolder() }));
+    put(grid, h('p', { class: 'tp-muted', text: 'Loading…' }));
+    let r;
+    try { r = await api('GET', `/api/admin/media?folder=${encodeURIComponent(cur)}`); }
+    catch (e) { clear(grid); put(grid, h('p', { class: 'tp-error', text: errorText(e) })); return; }
+    if (cur !== f) return;
+    clear(grid);
+    for (const sub of r.folders) put(chips, h('button', { type: 'button', onclick: () => load(sub.path) }, '📁 ', sub.name));
+    const files = r.files.filter((x) => (accept === 'video' ? x.type === 'video' : accept === 'any' ? true : x.type === 'image'));
+    if (!files.length) put(grid, h('p', { class: 'tp-empty', text: r.folders.length ? 'No files here — open a folder above, or upload.' : 'No files in this folder yet. Upload one.' }));
+    for (const x of files) {
+      put(grid, h('button', { class: 'tp-thumb', type: 'button', title: x.name, onclick: () => (onPick ? onPick(x) : photoSheet(x, () => load(cur))) },
+        x.type === 'video' ? h('span', { class: 'tp-thumb-vid', text: '▶' }) : h('img', { src: thumb(x.url, 300), alt: x.name, loading: 'lazy' }),
+        h('span', { text: x.name }),
+        showUsage && whereUsed(x.path).length ? h('em', { class: 'tp-pill ok', text: 'In use' }) : null));
+    }
+  }
+  function newFolder() {
+    const inp = input({ placeholder: 'e.g. winter-2027', maxlength: 60 });
+    const err = h('p', { class: 'tp-error', role: 'alert' });
+    const m = modal({ title: 'New folder', body: [h('p', { class: 'tp-muted', text: `Inside: ${folderLabel(cur)}. The folder appears once you upload into it.` }), field('Folder name', inp), err],
+      foot: [h('button', { class: 'tp-btn', type: 'button', text: 'Cancel', onclick: () => m.close() }),
+        h('button', { class: 'tp-btn primary', type: 'button', text: 'Open folder', onclick: () => {
+          const name = slug(inp.value).slice(0, 60);
+          if (!name) { err.textContent = 'Type a name (letters and numbers).'; return; }
+          if (cur.split('/').length > 5) { err.textContent = 'Folders can only be 4 levels deep.'; return; }
+          m.close(); load(`${cur}/${name}`);
+        } })] });
+  }
+  put(root, bar, chips, prog, grid);
+  load(cur);
+  return { el: root, reload: () => load(cur), folder: () => cur };
+}
+
+// Opens the picker; resolves with { url, ... } (or an array when multiple) or null.
+function pickMedia({ title = 'Choose a photo', folder = MEDIA_ROOT, accept = 'image', multiple = false } = {}) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; m.close(); resolve(v); };
+    const br = mediaBrowser({ folder, accept, multiple, onPick: (x) => finish(multiple ? (Array.isArray(x) ? x : [x]) : x) });
+    const m = modal({ title, wide: true, body: [h('p', { class: 'tp-muted tp-small', text: multiple ? 'Upload new photos (they are added straight away), or tap one from your library.' : 'Upload a new photo, or tap one from your library.' }), br.el],
+      foot: [h('button', { class: 'tp-btn', type: 'button', text: 'Cancel', onclick: () => finish(null) })], onClose: () => { if (!done) { done = true; resolve(null); } } });
+  });
+}
+
+// A photo slot in a form: preview, "Choose photo", optional description and remove.
+function photoField(label, get, set, { folder, alt = false, accept = 'image', required = false } = {}) {
+  const wrap = h('div', { class: 'tp-field tp-photo' });
+  const draw = () => {
+    clear(wrap);
+    const v = get();
+    const src = v && (typeof v === 'string' ? v : v.src);
+    put(wrap, h('span', { text: label }),
+      h('div', { class: 'tp-photo-row' },
+        src ? (accept === 'video' ? h('span', { class: 'tp-thumb-vid big', text: '▶' }) : h('img', { src: thumb(src, 360), alt: '' })) : h('span', { class: 'tp-photo-empty', text: accept === 'video' ? 'No video' : 'No photo' }),
+        h('div', { class: 'tp-photo-actions' },
+          h('button', { class: 'tp-btn sm primary', type: 'button', text: src ? (accept === 'video' ? 'Change video' : 'Change photo') : (accept === 'video' ? 'Choose video' : 'Choose photo'), onclick: async () => {
+            const x = await pickMedia({ title: label, folder: typeof folder === 'function' ? folder() : folder || MEDIA_ROOT, accept });
+            if (!x) return;
+            set(alt ? { src: x.url, alt: (v && v.alt) || '' } : x.url);
+            draw();
+          } }),
+          src && !required ? h('button', { class: 'tp-btn sm', type: 'button', text: 'Remove', onclick: () => { set(alt ? null : ''); draw(); } }) : null)),
+      alt && src ? input({ value: (v && v.alt) || '', maxlength: 300, placeholder: 'Short description (for Google and screen readers)', 'aria-label': 'Photo description', oninput: (e) => set({ src, alt: e.target.value }) }) : null);
+  };
+  draw();
+  return wrap;
+}
+
+// Generic list editor: cards with ↑ ↓ ✕, optional collapsed summaries, and an add button.
+function listEditor({ items, renderItem, summary, add, addLabel = '+ Add', max = 60, onChange = () => {}, open = false }) {
+  const box = h('div', { class: 'tp-list-ed' });
+  const draw = (focusIndex = -1) => {
+    clear(box);
+    items.forEach((it, i) => {
+      const controls = h('div', { class: 'tp-li-ctl' },
+        h('button', { class: 'tp-btn tp-icon-btn sm', type: 'button', 'aria-label': 'Move up', text: '↑', disabled: i === 0 || null, onclick: (e) => { e.preventDefault(); [items[i - 1], items[i]] = [items[i], items[i - 1]]; onChange(); draw(i - 1); } }),
+        h('button', { class: 'tp-btn tp-icon-btn sm', type: 'button', 'aria-label': 'Move down', text: '↓', disabled: i === items.length - 1 || null, onclick: (e) => { e.preventDefault(); [items[i + 1], items[i]] = [items[i], items[i + 1]]; onChange(); draw(i + 1); } }),
+        h('button', { class: 'tp-btn tp-icon-btn sm danger', type: 'button', 'aria-label': 'Remove', text: '✕', onclick: (e) => { e.preventDefault(); items.splice(i, 1); onChange(); draw(); } }));
+      if (summary) {
+        const sum = h('summary', {}, h('span', { class: 'tp-li-sum', text: summary(it, i) || `Item ${i + 1}` }), controls);
+        const det = h('details', { class: 'tp-li', open: open || i === focusIndex ? true : null }, sum, h('div', { class: 'tp-li-body' }, renderItem(it, i, () => { sum.firstChild.textContent = summary(it, i) || `Item ${i + 1}`; onChange(); })));
+        put(box, det);
+      } else {
+        put(box, h('div', { class: 'tp-li flat' }, h('div', { class: 'tp-li-body' }, renderItem(it, i, onChange)), controls));
+      }
+    });
+    if (items.length < max) {
+      put(box, h('button', { class: 'tp-btn sm', type: 'button', text: addLabel, onclick: async () => {
+        const v = await add();
+        if (v === null || v === undefined) return;
+        (Array.isArray(v) && v.__many ? v : [v]).forEach((x) => items.push(x));
+        onChange();
+        draw(items.length - 1);
+      } }));
+    } else put(box, h('p', { class: 'tp-muted tp-small', text: `Maximum ${max}.` }));
+  };
+  draw();
+  return box;
+}
+const many = (arr) => { arr.__many = true; return arr; };
+const ta = (attrs) => h('textarea', { class: 'tp-input tp-textarea', rows: 3, ...attrs });
+const RICH_HINT = 'Tip: **bold**, *italic*, [link text](https://…). A new line starts a new line.';
+
+// Where a photo (by its path inside ImageKit) appears on the site: draft edits and untouched originals.
+function whereUsed(path) {
+  if (!path || !state.catalog) return [];
+  const p = path.replace(/^\/+/, '');
+  // The site also uses hidden companions of a photo: "<name>-sm.jpg" thumbnails and "<video>-poster.jpg".
+  const variants = [p];
+  if (/-sm\.jpg$/.test(p)) variants.push(p.replace(/-sm\.jpg$/, '.jpg'));
+  if (/-poster\.jpg$/.test(p)) variants.push(p.replace(/-poster\.jpg$/, '.mp4'));
+  const hit = (v) => { const j = JSON.stringify(v ?? null); return variants.some((x) => j.includes(x)); };
+  const out = [];
+  for (const t of allTrips()) if (!t.hidden && (hit(t.data) || hit(t.detail))) out.push(`${t.kind === 'peak' ? 'Expedition' : 'Trip'}: ${t.data.n}`);
+  for (const sec of state.catalog.pages) if (hit(pageValues(sec))) out.push(`Page: ${sec.l}`);
+  return out;
+}
+
+function photoSheet(x, onChange) {
+  const used = whereUsed(x.path);
+  const m = modal({
+    title: x.name, wide: true,
+    body: h('div', { class: 'tp-split' },
+      h('div', {}, x.type === 'video' ? h('video', { src: x.url, controls: true, playsinline: true, class: 'tp-photo-big' }) : h('img', { class: 'tp-photo-big', src: thumb(x.url, 1200), alt: x.name })),
+      h('div', { class: 'tp-field' },
+        h('dl', { class: 'tp-kv' },
+          h('dt', { text: 'Folder' }), h('dd', { text: folderLabel(x.path.replace(/\/[^/]+$/, '')) }),
+          x.width ? [h('dt', { text: 'Size' }), h('dd', { text: `${x.width} × ${x.height} px${x.size ? ' · ' + prettySize(x.size) : ''}` })] : null,
+          x.created ? [h('dt', { text: 'Uploaded' }), h('dd', { text: when(Date.parse(x.created)) })] : null),
+        h('h3', { text: 'Used on the website' }),
+        used.length ? h('ul', { class: 'tp-diff' }, used.map((u) => h('li', { class: 'chg' }, h('span', { text: u })))) : h('p', { class: 'tp-muted', text: 'Not used anywhere (in your draft or the live site).' }),
+        h('button', { class: 'tp-btn sm', type: 'button', text: 'Copy link', onclick: async () => { try { await navigator.clipboard.writeText(x.url); toast('Link copied'); } catch { toast('Copy failed', 'bad'); } } }))),
+    foot: [
+      h('button', { class: 'tp-btn danger', type: 'button', text: 'Delete', disabled: used.length ? true : null, title: used.length ? 'Remove it from the website first' : null, onclick: async () => {
+        if (!(await confirmBox('Delete this file?', `${x.name} will be permanently deleted from ImageKit. This cannot be undone.`, 'Delete permanently', true))) return;
+        // force=1: the studio has checked the original website texts too (the server only sees edits).
+        try { await api('DELETE', `/api/admin/media/${encodeURIComponent(x.id)}?force=1`); toast('Deleted', 'ok'); m.close(); onChange && onChange(); }
+        catch (e) { toast(errorText(e), 'bad'); }
+      } }),
+      h('button', { class: 'tp-btn primary', type: 'button', text: 'Close', onclick: () => m.close() }),
+    ],
+  });
+}
+
+function renderPhotos() {
+  const br = mediaBrowser({ folder: MEDIA_ROOT, accept: 'any', multiple: true, showUsage: true });
+  put(mainEl,
+    h('div', { class: 'tp-page-head' }, h('div', {}, h('h1', { text: 'Photos' }), h('p', { text: 'Your ImageKit library. Upload photos here or straight from any “Choose photo” button. Big phone photos are shrunk before upload and their location data is removed.' }))),
+    h('div', { class: 'tp-card' }, br.el));
+}
+
+// ================================================================= PAGES (texts & photos of each section)
+function pageValues(sec) {
+  const ov = state.draft.content.pages[sec.id] || {};
+  const o = {};
+  for (const f of sec.fields) o[f.k] = ov[f.k] !== undefined ? ov[f.k] : f.def;
+  for (const L of sec.lists) o[L.k] = ov[L.k] !== undefined ? ov[L.k] : L.def;
+  return o;
+}
+const dirOf = (u) => (isIK(u) ? u.replace(/^https:\/\/ik\.imagekit\.io\/[^/]+/, '').split('?')[0].replace(/\/[^/]+$/, '') : '');
+function pageFolder(sec) {
+  const first = sec.lists.flatMap((L) => L.def).map((it) => it && it.photo && it.photo.src).find(Boolean);
+  const d = first && dirOf(first);
+  return d && d.startsWith(MEDIA_ROOT + '/') ? d : `${MEDIA_ROOT}/site/${sec.id}`;
+}
+function pageFieldInput(f, obj, key, folder, onChange) {
+  const set = (v) => { obj[key] = v; onChange(); };
+  if (f.t === 'text') return field(f.l, input({ value: obj[key] ?? '', maxlength: 600, oninput: (e) => set(e.target.value) }));
+  if (f.t === 'rich') return field(f.l, ta({ rows: Math.min(8, Math.max(2, Math.ceil(String(obj[key] || '').length / 70))), value: obj[key] ?? '', oninput: (e) => set(e.target.value) }), RICH_HINT);
+  if (f.t === 'lines') return field(f.l, ta({ rows: 5, value: obj[key] ?? '', oninput: (e) => set(e.target.value) }), 'One point per line.');
+  if (f.t === 'img') return photoField(f.l, () => obj[key], (v) => set(v), { folder, alt: true, required: true });
+  if (f.t === 'bg') return photoField(f.l, () => obj[key], (v) => set(v ? { src: v.src || v, alt: '' } : v), { folder, alt: false, required: true });
+  if (f.t === 'class') return field(f.l, seg(f.o, obj[key] || '', (v) => set(v)));
+  return null;
+}
+
+function renderPages() {
+  const list = h('div', { class: 'tp-list' });
+  for (const sec of state.catalog.pages) {
+    const ov = state.draft.content.pages[sec.id];
+    const n = ov ? Object.keys(ov).length : 0;
+    put(list, h('button', { class: 'tp-item', type: 'button', onclick: () => editPage(sec) },
+      h('span', { class: 't', text: sec.l }),
+      h('span', { class: 's', text: [sec.fields.length ? `${sec.fields.length} texts & photos` : '', ...sec.lists.map((L) => `${(pageValues(sec)[L.k] || []).length} ${L.l.toLowerCase()}`)].filter(Boolean).join(' · ') }),
+      h('span', { class: 'r' }, n ? h('span', { class: 'tp-pill warn', text: 'Edited' }) : h('span', { class: 'tp-pill', text: 'Original' }))));
+  }
+  put(mainEl,
+    h('div', { class: 'tp-page-head' }, h('div', {}, h('h1', { text: 'Pages' }), h('p', { text: 'Every text and photo on the website, section by section from top to bottom. Trips and expeditions are edited under Trips.' }))),
+    h('div', { class: 'tp-card' }, list),
+    h('p', { class: 'tp-muted tp-small', text: 'Edited texts show in the language you type them in. Translations into the other 6 languages only exist for the original texts.' }));
+}
+
+function editPage(sec) {
+  const w = clone(pageValues(sec));
+  const folder = pageFolder(sec);
+  const body = h('div', { class: 'tp-field' });
+  for (const f of sec.fields) put(body, pageFieldInput(f, w, f.k, folder, () => {}));
+  for (const L of sec.lists) {
+    const items = w[L.k];
+    const blank = () => Object.fromEntries(L.f.map((f) => [f.k, f.t === 'img' ? null : f.t === 'class' ? '' : '']));
+    put(body, h('h3', { class: 'tp-sec-title', text: L.l }),
+      listEditor({
+        items, max: L.max || 40, addLabel: L.gallery ? '+ Add photos' : `+ Add ${L.l.toLowerCase().replace(/s$/, '')}`,
+        summary: (it, i) => (L.gallery ? (it.caption || `Photo ${i + 1}`) : String(it[L.f[0].k] || it[L.f[1] ? L.f[1].k : L.f[0].k] || '').slice(0, 70)),
+        renderItem: (it, i, changed) => {
+          const wrap = h('div', { class: 'tp-field' });
+          for (const f of L.f) put(wrap, pageFieldInput(f, it, f.k, folder, changed));
+          return wrap;
+        },
+        add: async () => {
+          if (!L.gallery) return blank();
+          const picked = await pickMedia({ title: 'Add photos to the gallery', folder, multiple: true });
+          if (!picked || !picked.length) return null;
+          return many(picked.map((x) => ({ ...blank(), photo: { src: x.url, alt: '' }, caption: '' })));
+        },
+      }));
+  }
+  const ov = state.draft.content.pages[sec.id];
+  const m = modal({
+    title: sec.l, wide: true, body,
+    foot: [
+      ov ? h('button', { class: 'tp-btn danger', type: 'button', text: 'Reset section', onclick: async () => {
+        if (!(await confirmBox('Reset this section?', `All your edits in “${sec.l}” go back to the original website texts and photos.`, 'Reset', true))) return;
+        delete state.draft.content.pages[sec.id]; markDirty(); m.close(); go('pages');
+      } }) : null,
+      h('button', { class: 'tp-btn', type: 'button', text: 'Cancel', onclick: () => m.close() }),
+      h('button', { class: 'tp-btn primary', type: 'button', text: 'Done', onclick: () => {
+        for (const L of sec.lists) {
+          if (L.gallery && w[L.k].some((it) => !it.photo || !it.photo.src)) { toast('Every gallery item needs a photo.', 'bad'); return; }
+        }
+        const out = {};
+        for (const f of sec.fields) if (stable(w[f.k] ?? null) !== stable(f.def ?? null)) out[f.k] = w[f.k];
+        for (const L of sec.lists) if (stable(w[L.k]) !== stable(L.def)) out[L.k] = w[L.k];
+        const before = stable(state.draft.content.pages[sec.id] || null);
+        if (Object.keys(out).length) state.draft.content.pages[sec.id] = out; else delete state.draft.content.pages[sec.id];
+        if (stable(state.draft.content.pages[sec.id] || null) !== before) markDirty();
+        m.close(); go('pages');
+      } }),
+    ],
+  });
+}
+
+// ================================================================= TRIPS & EXPEDITIONS
+const CAT_GROUP = { trek: 'Treks', tour: 'Tours & road journeys', photo: 'Photography tours', exp: 'Experiential travel' };
+const CAT_FOLDER = { trek: 'treks', tour: 'tours', photo: 'photography', exp: 'experiences' };
+const TIER_LABEL = { intro: 'First 6,000er', mid: 'Intermediate', tech: 'Technical', big: '7,000 m' };
+const folderFor = (kind, data) => `${MEDIA_ROOT}/${kind === 'peak' ? 'expeditions' : CAT_FOLDER[data.c] || 'treks'}/${slug(data.n || 'new-trip').slice(0, 60) || 'new-trip'}`;
+
+function allTrips() {
+  const items = state.draft.content.items || {};
+  const out = [];
+  for (const t of state.catalog.trips) {
+    const ov = items[t.id] || {};
+    out.push({ id: t.id, kind: 'trip', orig: t, data: ov.data || t.data, detail: ov.detail !== undefined ? ov.detail : t.detail, hidden: !!ov.hidden, edited: !!(ov.data || ov.detail !== undefined), isNew: false, folder: t.folder });
+  }
+  for (const e of state.catalog.peaks) {
+    const ov = items[e.id] || {};
+    out.push({ id: e.id, kind: 'peak', orig: e, data: ov.data || e.data, detail: null, hidden: !!ov.hidden, edited: !!ov.data, isNew: false, folder: e.folder });
+  }
+  for (const [id, ov] of Object.entries(items)) {
+    if (!id.startsWith('new-') || !ov || !ov.data) continue;
+    out.push({ id, kind: ov.kind === 'peak' ? 'peak' : 'trip', orig: null, data: ov.data, detail: ov.detail || null, hidden: !!ov.hidden, edited: true, isNew: true, folder: folderFor(ov.kind, ov.data) });
+  }
+  return out;
+}
+const tripGroup = (t) => (t.kind === 'peak' ? '6,000 m+ expeditions' : CAT_GROUP[t.data.c] || 'Trips');
+const tripCover = (t) => t.data.img || (t.data.gallery && t.data.gallery[0] && t.data.gallery[0][0]) || '';
+
+let tripFilter = 'all', tripQuery = '';
+function renderTrips() {
+  const list = h('div', { class: 'tp-list' });
+  const all = allTrips();
+  const kindOf = (t) => (t.kind === 'peak' ? 'peak' : t.data.c);
+  const match = (t) => (tripFilter === 'all' || (tripFilter === 'edited' ? t.edited && !t.isNew : tripFilter === 'hidden' ? t.hidden : tripFilter === 'new' ? t.isNew : kindOf(t) === tripFilter));
+  const draw = () => {
+    clear(list);
+    const q = tripQuery.toLowerCase();
+    const shown = all.filter((t) => match(t) && (!q || String(t.data.n).toLowerCase().includes(q)));
+    if (!shown.length) put(list, h('p', { class: 'tp-empty', text: 'No trips match.' }));
+    let last = null;
+    for (const t of shown) {
+      const g = tripGroup(t);
+      if (g !== last) { put(list, h('div', { class: 'tp-group-title', text: g })); last = g; }
+      const cover = tripCover(t);
+      put(list, h('button', { class: 'tp-item has-thumb', type: 'button', onclick: () => editTrip(t) },
+        cover ? h('img', { class: 'tp-item-thumb', src: thumb(cover, 160), alt: '', loading: 'lazy' }) : h('span', { class: 'tp-item-thumb empty', text: t.kind === 'peak' ? '⛰' : '🥾' }),
+        h('span', { class: 't', text: t.data.n }),
+        h('span', { class: 's', text: t.kind === 'peak' ? `${(t.data.h || 0).toLocaleString('en-IN')} m · ${t.data.nd} days` : `${t.data.d || ''}${t.data.df ? ' · ' + t.data.df : ''}` }),
+        h('span', { class: 'r' },
+          t.hidden ? h('span', { class: 'tp-pill', text: 'Hidden' }) : null,
+          t.isNew ? h('span', { class: 'tp-pill ok', text: 'New' }) : t.edited ? h('span', { class: 'tp-pill warn', text: 'Edited' }) : null)));
+    }
+  };
+  const counts = { all: all.length };
+  for (const t of all) { counts[kindOf(t)] = (counts[kindOf(t)] || 0) + 1; if (t.edited && !t.isNew) counts.edited = (counts.edited || 0) + 1; if (t.hidden) counts.hidden = (counts.hidden || 0) + 1; if (t.isNew) counts.new = (counts.new || 0) + 1; }
+  const chips = h('div', { class: 'tp-chips', role: 'group', 'aria-label': 'Filter' });
+  for (const [k, label] of [['all', 'All'], ['trek', 'Treks'], ['tour', 'Tours'], ['photo', 'Photography'], ['exp', 'Experiences'], ['peak', 'Expeditions'], ['edited', 'Edited'], ['new', 'New'], ['hidden', 'Hidden']]) {
+    if (k !== 'all' && !counts[k] && ['edited', 'new', 'hidden'].includes(k)) continue;
+    put(chips, h('button', { type: 'button', class: tripFilter === k ? 'on' : '', onclick: (e) => { tripFilter = k; chips.querySelectorAll('button').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); } }, label, h('em', { text: counts[k] || 0 })));
+  }
+  put(mainEl,
+    h('div', { class: 'tp-page-head' },
+      h('div', {}, h('h1', { text: 'Trips' }), h('p', { text: 'Every itinerary and expedition on the website: texts, photos, highlights and the day-by-day plan. Add new trips or hide old ones.' })),
+      h('div', { class: 'tp-row' },
+        h('button', { class: 'tp-btn primary', type: 'button', text: '+ New trip', onclick: () => newTrip('trip') }),
+        h('button', { class: 'tp-btn', type: 'button', text: '+ New expedition', onclick: () => newTrip('peak') }))),
+    h('div', { class: 'tp-card' },
+      h('div', { class: 'tp-toolbar' }, input({ type: 'search', placeholder: 'Search trips…', value: tripQuery, 'aria-label': 'Search trips', oninput: (e) => { tripQuery = e.target.value; draw(); } })),
+      chips, list));
+  draw();
+}
+
+function newTrip(kind) {
+  const name = input({ maxlength: 160, placeholder: kind === 'peak' ? 'e.g. Stok Kangri' : 'e.g. Nubra Valley Camel Safari' });
+  let cat = 'trek';
+  const err = h('p', { class: 'tp-error', role: 'alert' });
+  const m = modal({ title: kind === 'peak' ? 'New expedition' : 'New trip',
+    body: [field('Name', name), kind === 'trip' ? field('Type', seg(Object.entries(CAT_GROUP), cat, (v) => { cat = v; })) : null, err],
+    foot: [h('button', { class: 'tp-btn', type: 'button', text: 'Cancel', onclick: () => m.close() }),
+      h('button', { class: 'tp-btn primary', type: 'button', text: 'Continue', onclick: () => {
+        const n = name.value.trim();
+        if (!n) { err.textContent = 'Give it a name.'; return; }
+        const id = `new-${slug(n).slice(0, 50) || 'trip'}-${Math.random().toString(36).slice(2, 6)}`;
+        const data = kind === 'peak'
+          ? { n, h: 6000, tier: 'mid', grade: '', nd: 10, region: '', bc: '', sd: '', season: 'July – September', exp: '', scene: 'mountains', tag: '', story: '', days: [{ d: 'Day 1', t: 'Arrive in Leh', km: '—', h: 'Rest', x: '', p: [['Leh', 3500, 'c']] }], prep: [], avoid: [] }
+          : { c: cat, n, t: '', d: '', df: '', al: '', s: '', h: [], days: [['Day 1', '']], scene: 'mountains' };
+        m.close();
+        editTrip({ id, kind, orig: null, data, detail: null, hidden: false, edited: true, isNew: true, folder: folderFor(kind, data) });
+      } })] });
+}
+
+// Small bound inputs used by the trip editor.
+const tIn = (label, obj, k, opts = {}) => field(label, input({ value: obj[k] ?? '', maxlength: opts.max || 300, placeholder: opts.ph || '', inputmode: opts.num ? 'numeric' : null, oninput: (e) => { obj[k] = opts.num ? (e.target.value === '' ? '' : Number(e.target.value.replace(/[^\d]/g, ''))) : e.target.value; opts.on && opts.on(obj[k]); } }), opts.hint);
+const tTa = (label, obj, k, opts = {}) => field(label, ta({ rows: opts.rows || 4, value: obj[k] ?? '', oninput: (e) => { obj[k] = e.target.value; opts.on && opts.on(); } }), opts.hint);
+const tSel = (label, obj, k, options) => field(label, h('select', { class: 'tp-input', onchange: (e) => { obj[k] = e.target.value; } }, options.map(([v, l]) => h('option', { value: v, selected: obj[k] === v ? true : null, text: l }))));
+const section = (title, ...kids) => h('details', { class: 'tp-sec' }, h('summary', { text: title }), h('div', { class: 'tp-sec-body' }, ...kids));
+
+function detailDayEditor(days, folder) {
+  return listEditor({
+    items: days, max: 60, addLabel: '+ Add day',
+    summary: (d) => [d.d, d.t].filter(Boolean).join(' · '),
+    add: () => { const last = days[days.length - 1]; const p = last && last.p && last.p.length ? last.p[last.p.length - 1] : ['Leh', 3500, 'c']; return { d: `Day ${days.length + 1}`, t: '', km: '', h: '', x: '', p: [[p[0], p[1], 'c']] }; },
+    renderItem: (d, i, changed) => {
+      d.p = Array.isArray(d.p) ? d.p : [];
+      d.imgs = Array.isArray(d.imgs) ? d.imgs : [];
+      return h('div', { class: 'tp-field' },
+        h('div', { class: 'tp-grid2' }, tIn('Day label', d, 'd', { max: 80, on: changed }), tIn('Title', d, 't', { max: 240, on: changed })),
+        h('div', { class: 'tp-grid3' }, tIn('Distance', d, 'km', { max: 80 }), tIn('Walking time', d, 'h', { max: 120 }), tIn('Height gain', d, 'up', { max: 60, ph: 'e.g. +550 m' })),
+        tTa('Description', d, 'x', { rows: 5 }),
+        h('h4', { class: 'tp-sec-title', text: 'Altitude chart points' }),
+        listEditor({ items: d.p, max: 16, addLabel: '+ Add point', add: () => ['', d.p.length ? d.p[d.p.length - 1][1] : 3500, 'c'],
+          renderItem: (q) => h('div', { class: 'tp-grid3' },
+            field('Place', input({ value: q[0] ?? '', maxlength: 100, oninput: (e) => { q[0] = e.target.value; } })),
+            field('Metres', input({ value: q[1] ?? '', inputmode: 'numeric', oninput: (e) => { q[1] = Number(e.target.value.replace(/[^\d]/g, '')) || 0; } })),
+            field('Type', h('select', { class: 'tp-input', onchange: (e) => { q[2] = e.target.value; } }, [['c', 'Camp / night'], ['h', 'Pass / high point']].map(([v, l]) => h('option', { value: v, selected: q[2] === v ? true : null, text: l }))))) }),
+        h('h4', { class: 'tp-sec-title', text: 'Photos for this day' }),
+        photoListEditor(d.imgs, folder, 12));
+    },
+  });
+}
+function photoListEditor(arr, folder, max = 60) {
+  return listEditor({
+    items: arr, max, addLabel: '+ Add photos',
+    add: async () => { const p = await pickMedia({ title: 'Add photos', folder: typeof folder === 'function' ? folder() : folder, multiple: true }); return p && p.length ? many(p.map((x) => [x.url, ''])) : null; },
+    renderItem: (g) => h('div', { class: 'tp-photo-li' },
+      h('img', { src: thumb(g[0], 240), alt: '' }),
+      input({ value: g[1] ?? '', maxlength: 300, placeholder: 'Caption', 'aria-label': 'Caption', oninput: (e) => { g[1] = e.target.value; } })),
+  });
+}
+
+function editTrip(entry) {
+  const w = { data: clone(entry.data), detail: entry.detail ? clone(entry.detail) : null, hidden: entry.hidden };
+  const d = w.data;
+  const peak = entry.kind === 'peak';
+  const folder = () => (entry.isNew ? folderFor(entry.kind, d) : entry.folder);
+  d.gallery = Array.isArray(d.gallery) ? d.gallery : [];
+  const body = h('div', { class: 'tp-field' });
+  const visible = toggle('Show on the website', !w.hidden, (v) => { w.hidden = !v; });
+  // When a trip has a detailed plan, its duration / altitude / difficulty come from there on the site.
+  const both = (k) => () => { if (w.detail && w.detail[k] !== undefined) w.detail[k] = d[k]; };
+  const basics = peak
+    ? section('Basics',
+      tIn('Name', d, 'n', { max: 160 }),
+      h('div', { class: 'tp-grid2' }, tIn('Summit height (m)', d, 'h', { num: true }), tIn('Number of days', d, 'nd', { num: true })),
+      tSel('Level', d, 'tier', Object.entries(TIER_LABEL)),
+      tIn('Grade', d, 'grade', { max: 200, ph: 'e.g. PD+ · Glacier, crevasses' }),
+      tIn('Region', d, 'region', { max: 200 }),
+      h('div', { class: 'tp-grid2' }, tIn('Base camp', d, 'bc', { max: 200 }), tIn('Summit day', d, 'sd', { max: 120 })),
+      tIn('Season', d, 'season', { max: 160 }),
+      tIn('Experience needed', d, 'exp', { max: 400 }),
+      tTa('Short description (on the card)', d, 'tag', { rows: 2 }))
+    : section('Basics',
+      tIn('Name', d, 'n', { max: 160 }),
+      tSel('Type', d, 'c', Object.entries(CAT_GROUP)),
+      tTa('Short description (on the card)', d, 't', { rows: 2 }),
+      h('div', { class: 'tp-grid2' }, tIn('Duration', d, 'd', { max: 120, on: both('d') }), tIn('Difficulty', d, 'df', { max: 160, on: both('df') })),
+      h('div', { class: 'tp-grid2' }, tIn('Max altitude', d, 'al', { max: 120, on: both('al') }), tIn('Best season', d, 's', { max: 160 })));
+  const photos = section('Photos',
+    photoField('Cover photo', () => d.img || '', (v) => { if (v) d.img = v; else { delete d.img; delete d.imgCap; } }, { folder }),
+    tIn('Cover caption', d, 'imgCap', { max: 300 }),
+    h('h4', { class: 'tp-sec-title', text: 'Gallery' }),
+    photoListEditor(d.gallery, folder, 60),
+    !peak && d.video ? [h('h4', { class: 'tp-sec-title', text: 'Video' }),
+      photoField('Video file', () => d.video[0], (v) => { d.video[0] = v; }, { folder, accept: 'video', required: true }),
+      photoField('Video cover picture', () => d.video[1], (v) => { d.video[1] = v; }, { folder }),
+      field('Video caption', input({ value: d.video[2] || '', maxlength: 200, oninput: (e) => { d.video[2] = e.target.value; } }))] : null);
+  const story = peak
+    ? section('Story', tTa('Story', d, 'story', { rows: 6 }))
+    : w.detail ? section('Story & facts', tTa('Story', w.detail, 'story', { rows: 6 }),
+      h('h4', { class: 'tp-sec-title', text: 'Key facts' }),
+      listEditor({ items: (w.detail.facts = w.detail.facts || []), max: 30, addLabel: '+ Add fact', add: () => ['', ''],
+        renderItem: (f) => h('div', { class: 'tp-grid2' }, field('Label', input({ value: f[0] ?? '', maxlength: 100, oninput: (e) => { f[0] = e.target.value; } })), field('Value', input({ value: f[1] ?? '', maxlength: 400, oninput: (e) => { f[1] = e.target.value; } }))) })) : null;
+  const lists = peak
+    ? section('Preparation',
+      h('h4', { class: 'tp-sec-title', text: 'How to prepare' }), strListEditor((d.prep = d.prep || []), 'point'),
+      h('h4', { class: 'tp-sec-title', text: 'Things to avoid' }), strListEditor((d.avoid = d.avoid || []), 'point'))
+    : section('Highlights', strListEditor((d.h = d.h || []), 'highlight'));
+  const daysBox = h('div');
+  const drawDays = () => {
+    clear(daysBox);
+    if (peak) { d.days = d.days || []; put(daysBox, detailDayEditor(d.days, folder)); return; }
+    if (w.detail) {
+      w.detail.days = w.detail.days || [];
+      put(daysBox, h('p', { class: 'tp-muted tp-small', text: 'Detailed plan with altitude chart.' }), detailDayEditor(w.detail.days, folder));
+      return;
+    }
+    d.days = d.days || [];
+    put(daysBox,
+      listEditor({ items: d.days, max: 60, addLabel: '+ Add day', summary: (x) => [x[0], String(x[1] || '').slice(0, 60)].filter(Boolean).join(' · '),
+        add: () => [`Day ${d.days.length + 1}`, ''],
+        renderItem: (x, i, changed) => h('div', { class: 'tp-field' },
+          field('Day label', input({ value: x[0] ?? '', maxlength: 80, oninput: (e) => { x[0] = e.target.value; changed(); } })),
+          field('What happens', ta({ rows: 4, value: x[1] ?? '', oninput: (e) => { x[1] = e.target.value; changed(); } }))) }),
+      h('button', { class: 'tp-btn sm', type: 'button', text: 'Switch to a detailed plan with altitude chart', onclick: () => {
+        w.detail = { story: '', facts: [], d: d.d, al: d.al, df: d.df, days: d.days.map((x) => ({ d: x[0], t: '', km: '', h: '', x: x[1], p: [] })) };
+        drawDays();
+      } }));
+  };
+  drawDays();
+  const more = section('More', tSel('Picture style when there is no photo', d, 'scene', (state.catalog.enums.scenes || ['mountains']).map((x) => [x, x])));
+  put(body, h('p', { class: 'tp-muted', text: `${tripGroup(entry)}${entry.isNew ? ' · new' : ''}` }), visible, basics, photos, story, lists, section('Day by day', daysBox), more);
+  body.querySelector('details.tp-sec').open = true;
+  const err = h('p', { class: 'tp-error', role: 'alert' });
+  put(body, err);
+  const items = state.draft.content.items;
+  const m = modal({
+    title: entry.data.n || 'Trip', wide: true, body,
+    foot: [
+      entry.isNew ? h('button', { class: 'tp-btn danger', type: 'button', text: 'Delete', onclick: async () => {
+        if (!(await confirmBox('Delete this new trip?', `“${d.n}” has not been published as long as you don't publish. Delete it from the draft?`, 'Delete', true))) return;
+        delete items[entry.id]; markDirty(); m.close(); go('trips');
+      } }) : entry.edited ? h('button', { class: 'tp-btn', type: 'button', text: 'Reset to original', onclick: async () => {
+        if (!(await confirmBox('Undo all edits?', `“${entry.orig.data.n}” goes back to the original text and photos.`, 'Reset', true))) return;
+        delete items[entry.id]; markDirty(); m.close(); go('trips');
+      } }) : null,
+      h('button', { class: 'tp-btn', type: 'button', text: 'Cancel', onclick: () => m.close() }),
+      h('button', { class: 'tp-btn primary', type: 'button', text: 'Done', onclick: () => {
+        err.textContent = '';
+        if (!String(d.n || '').trim()) { err.textContent = 'The trip needs a name.'; return; }
+        if (peak && !(Number(d.h) >= 1000 && Number(d.h) <= 9000)) { err.textContent = 'Summit height must be between 1,000 and 9,000 m.'; return; }
+        if (peak && !(Number(d.nd) >= 1 && Number(d.nd) <= 90)) { err.textContent = 'Number of days must be between 1 and 90.'; return; }
+        const bad = JSON.stringify([d, w.detail]).match(/[<>`]/);
+        if (bad) { err.textContent = 'Texts can’t contain the characters < > or `.'; return; }
+        // Drop empty optional bits the editor added, so an untouched trip compares equal to the original.
+        if (!d.gallery.length) delete d.gallery;
+        if (!d.img) { delete d.img; delete d.imgCap; }
+        const tidyDays = (days) => (days || []).forEach((x) => { if (x && typeof x === 'object' && !Array.isArray(x)) { if (!x.up) delete x.up; if (Array.isArray(x.imgs) && !x.imgs.length) delete x.imgs; } });
+        tidyDays(d.days); if (w.detail) tidyDays(w.detail.days);
+        const before = stable(items[entry.id] || null);
+        if (entry.isNew) items[entry.id] = { kind: entry.kind, data: d, ...(w.detail ? { detail: w.detail } : {}), ...(w.hidden ? { hidden: true } : {}) };
+        else {
+          const o = entry.orig;
+          const dataChanged = stable(d) !== stable(o.data);
+          const detailChanged = !peak && stable(w.detail) !== stable(o.detail);
+          if (!dataChanged && !detailChanged && !w.hidden) delete items[entry.id];
+          else items[entry.id] = { kind: entry.kind, ...(w.hidden ? { hidden: true } : {}), ...(dataChanged ? { data: d } : {}), ...(detailChanged ? { detail: w.detail } : {}) };
+        }
+        if (stable(items[entry.id] || null) !== before) markDirty();
+        m.close(); go('trips');
+      } }),
+    ],
+  });
+}
+function strListEditor(arr, noun) {
+  return listEditor({ items: arr, max: 40, addLabel: `+ Add ${noun}`, add: () => '',
+    renderItem: (v, i) => ta({ rows: 2, value: v ?? '', 'aria-label': noun, oninput: (e) => { arr[i] = e.target.value; } }) });
 }
 
 // ================================================================= BOOT

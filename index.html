@@ -1006,7 +1006,7 @@ body.modal-open{overflow:hidden;}
       </div>
       <div class="form-card">
         <h3>Send an enquiry</h3>
-        <p>Fill this in and it opens a ready-to-send email — nothing is stored or submitted anywhere else.</p>
+        <p>Send this form and it comes straight to our team in Leh. We reply within 24 hours.</p>
         <form id="enquiryForm">
           <div class="form-grid">
             <div><label>Full Name</label><input required id="fName" placeholder="Your name"></div>
@@ -1305,7 +1305,8 @@ document.getElementById('filterBar').addEventListener('click', e=>{
 /* ---------- featured (signature) cards ---------- */
 const FEATURED_NAMES = ["Markha Valley Trek","Chadar Trek — Frozen Zanskar River","Grand Ladakh Circuit — Nubra, Pangong, Hanle & Tso Moriri"];
 const featGrid = document.getElementById('featGrid');
-featGrid.innerHTML = FEATURED_NAMES.map(nm=>{
+function renderFeatured(){
+featGrid.innerHTML = FEATURED_NAMES.filter(nm=>TRIPS.some(t=>t.n===nm)).map(nm=>{
   const i = TRIPS.findIndex(t=>t.n===nm);
   const x = TRIPS[i];
   return `<div class="feat-card" onclick="openModal(${i})">
@@ -1319,6 +1320,8 @@ featGrid.innerHTML = FEATURED_NAMES.map(nm=>{
     </div>
   </div>`;
 }).join('');
+}
+renderFeatured();
 
 /* ---------- modal ---------- */
 const DAY_COLORS = ['#7A2E2E','#1F3A5F'];
@@ -2907,6 +2910,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLightbo
   document.addEventListener('keydown',function(e){ var k=(e.key||'').toLowerCase(); if((e.ctrlKey||e.metaKey) && (k==='s'||k==='u') && !editable(e.target)){ e.preventDefault(); say(); } });
 })();
 </script>
-<script src="js/jt-live.js" defer></script>
+<script src="js/jt-live.js?v=2" defer></script>
 </body>
 </html>
