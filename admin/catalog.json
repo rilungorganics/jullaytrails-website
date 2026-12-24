@@ -1,0 +1,424 @@
+{
+ "generated_at": "2026-12-24",
+ "items": [
+  {
+   "id": "markha-valley-trek",
+   "name": "Markha Valley Trek",
+   "group": "Treks",
+   "duration": "8–9 days (Leh to Leh)",
+   "difficulty": "Moderate to challenging"
+  },
+  {
+   "id": "sham-valley-trek-the-baby-trek",
+   "name": "Sham Valley Trek — \"The Baby Trek\"",
+   "group": "Treks",
+   "duration": "3–4 days",
+   "difficulty": "Easy"
+  },
+  {
+   "id": "chadar-trek-frozen-zanskar-river",
+   "name": "Chadar Trek — Frozen Zanskar River",
+   "group": "Treks",
+   "duration": "8 days (Leh to Leh)",
+   "difficulty": "Difficult (extreme cold)"
+  },
+  {
+   "id": "rumtse-to-tso-moriri-trek",
+   "name": "Rumtse to Tso Moriri Trek",
+   "group": "Treks",
+   "duration": "5–6 days",
+   "difficulty": "Moderate, high-altitude"
+  },
+  {
+   "id": "phyang-to-hunder-trek-nubra-valley-silk-route",
+   "name": "Phyang to Hunder Trek — Nubra Valley Silk Route",
+   "group": "Treks",
+   "duration": "5–6 days",
+   "difficulty": "Moderate"
+  },
+  {
+   "id": "lamayuru-to-chilling-trek-moonland-traverse",
+   "name": "Lamayuru to Chilling Trek — \"Moonland\" Traverse",
+   "group": "Treks",
+   "duration": "4–5 days",
+   "difficulty": "Moderate"
+  },
+  {
+   "id": "snow-leopard-winter-trek-hemis-national-park",
+   "name": "Snow Leopard Winter Trek — Hemis National Park",
+   "group": "Treks",
+   "duration": "8–10 days",
+   "difficulty": "Difficult (extreme winter cold)"
+  },
+  {
+   "id": "zanskar-traverse-padum-to-darcha",
+   "name": "Zanskar Traverse — Padum to Darcha",
+   "group": "Treks",
+   "duration": "13–14 days",
+   "difficulty": "Very challenging"
+  },
+  {
+   "id": "classic-ladakh-circuit-leh-nubra-and-pangong",
+   "name": "Classic Ladakh Circuit — Leh, Nubra & Pangong",
+   "group": "Tours & road journeys",
+   "duration": "7 days / 6 nights",
+   "difficulty": "Easy (road journey)"
+  },
+  {
+   "id": "grand-ladakh-circuit-nubra-pangong-hanle-and-tso-moriri",
+   "name": "Grand Ladakh Circuit — Nubra, Pangong, Hanle & Tso Moriri",
+   "group": "Tours & road journeys",
+   "duration": "9 days / 8 nights",
+   "difficulty": "Moderate (long driving days)"
+  },
+  {
+   "id": "sham-valley-and-monastery-heritage-day-tour",
+   "name": "Sham Valley & Monastery Heritage Day Tour",
+   "group": "Tours & road journeys",
+   "duration": "1 full day (add-on)",
+   "difficulty": "Easy"
+  },
+  {
+   "id": "zanskar-valley-overland-expedition",
+   "name": "Zanskar Valley Overland Expedition",
+   "group": "Tours & road journeys",
+   "duration": "6–7 days",
+   "difficulty": "Moderate (remote roads)"
+  },
+  {
+   "id": "manali-to-leh-overland-journey",
+   "name": "Manali to Leh Overland Journey",
+   "group": "Tours & road journeys",
+   "duration": "2 days (one-way) + Ladakh circuit",
+   "difficulty": "Moderate (altitude, long driving hours)"
+  },
+  {
+   "id": "landscape-and-monastery-photography-tour",
+   "name": "Landscape & Monastery Photography Tour",
+   "group": "Photography tours",
+   "duration": "8 days / 7 nights",
+   "difficulty": "Easy to moderate"
+  },
+  {
+   "id": "hanle-dark-sky-astrophotography-expedition",
+   "name": "Hanle Dark Sky Astrophotography Expedition",
+   "group": "Photography tours",
+   "duration": "7 days / 6 nights",
+   "difficulty": "Moderate (high altitude, night shoots)"
+  },
+  {
+   "id": "snow-leopard-photography-expedition",
+   "name": "Snow Leopard Photography Expedition",
+   "group": "Photography tours",
+   "duration": "10–14 days",
+   "difficulty": "Difficult (extreme cold, patience-intensive)"
+  },
+  {
+   "id": "hemis-festival-photography-and-portraiture-tour",
+   "name": "Hemis Festival Photography & Portraiture Tour",
+   "group": "Photography tours",
+   "duration": "7 days / 6 nights",
+   "difficulty": "Easy"
+  },
+  {
+   "id": "sham-valley-homestay-and-village-immersion",
+   "name": "Sham Valley Homestay & Village Immersion",
+   "group": "Experiences",
+   "duration": "5 days / 4 nights",
+   "difficulty": "Easy"
+  },
+  {
+   "id": "yoga-meditation-and-monastic-immersion-retreat",
+   "name": "Yoga, Meditation & Monastic Immersion Retreat",
+   "group": "Experiences",
+   "duration": "10 days / 9 nights",
+   "difficulty": "Easy to moderate"
+  },
+  {
+   "id": "changthang-nomadic-homestay-experience",
+   "name": "Changthang Nomadic Homestay Experience",
+   "group": "Experiences",
+   "duration": "6 days / 5 nights",
+   "difficulty": "Moderate (high altitude, basic facilities)"
+  },
+  {
+   "id": "cycling-ladakh-leh-to-pangong-tso",
+   "name": "Cycling Ladakh — Leh to Pangong Tso",
+   "group": "Experiences",
+   "duration": "6 days / 5 nights",
+   "difficulty": "Challenging (high-altitude cycling)"
+  },
+  {
+   "id": "motorbike-expedition-manali-to-leh-to-pangong",
+   "name": "Motorbike Expedition — Manali to Leh to Pangong",
+   "group": "Experiences",
+   "duration": "10 days / 9 nights",
+   "difficulty": "Challenging (altitude, road conditions)"
+  },
+  {
+   "id": "hemis-festival-cultural-immersion-tour",
+   "name": "Hemis Festival Cultural Immersion Tour",
+   "group": "Experiences",
+   "duration": "6 days / 5 nights",
+   "difficulty": "Easy"
+  },
+  {
+   "id": "peak-ut",
+   "name": "UT Kangri",
+   "group": "6,000 m+ expeditions",
+   "duration": "9 days",
+   "difficulty": "F/PD · Non-technical glacier"
+  },
+  {
+   "id": "peak-yn",
+   "name": "Yalung Nong",
+   "group": "6,000 m+ expeditions",
+   "duration": "12 days",
+   "difficulty": "F · Non-technical trekking peak"
+  },
+  {
+   "id": "peak-dj",
+   "name": "Dzo Jongo",
+   "group": "6,000 m+ expeditions",
+   "duration": "10 days",
+   "difficulty": "PD · Snow slopes, light glacier"
+  },
+  {
+   "id": "peak-ky2",
+   "name": "Kang Yatse II",
+   "group": "6,000 m+ expeditions",
+   "duration": "12 days",
+   "difficulty": "PD+ · Glacier, crevasses, 35–40° snow"
+  },
+  {
+   "id": "peak-mk",
+   "name": "Mentok Kangri I & II",
+   "group": "6,000 m+ expeditions",
+   "duration": "11 days",
+   "difficulty": "PD · Glacier & ridge traverse"
+  },
+  {
+   "id": "peak-kyd",
+   "name": "Markha Double: Kang Yatse II + Dzo Jongo",
+   "group": "6,000 m+ expeditions",
+   "duration": "14 days",
+   "difficulty": "PD+ · Two glaciated summits"
+  },
+  {
+   "id": "peak-ky1",
+   "name": "Kang Yatse I",
+   "group": "6,000 m+ expeditions",
+   "duration": "14 days",
+   "difficulty": "AD · Steep ice to ~60°, fixed ropes"
+  },
+  {
+   "id": "peak-cl",
+   "name": "Chalung Kangri",
+   "group": "6,000 m+ expeditions",
+   "duration": "17 days",
+   "difficulty": "PD+/AD · Remote, exploratory"
+  },
+  {
+   "id": "peak-cls",
+   "name": "Chamser & Lungser Kangri",
+   "group": "6,000 m+ expeditions",
+   "duration": "14 days",
+   "difficulty": "PD · Non-technical, extreme altitude"
+  },
+  {
+   "id": "peak-nun",
+   "name": "Mount Nun",
+   "group": "6,000 m+ expeditions",
+   "duration": "23 days",
+   "difficulty": "AD+/D · 40–55° snow & ice, fixed ropes"
+  },
+  {
+   "id": "peak-kun",
+   "name": "Mount Kun",
+   "group": "6,000 m+ expeditions",
+   "duration": "23 days",
+   "difficulty": "AD+/D · Technical ice, knife-edge ridge"
+  }
+ ],
+ "defaults": {
+  "settings": {
+   "email": "jullaytrails@gmail.com",
+   "phone": "+91 60065 58079",
+   "whatsapp": "916006558079",
+   "instagram": "https://www.instagram.com/jullaytrails/",
+   "location": "Leh, Ladakh, India",
+   "hours": "7 AM – 9 PM IST, daily"
+  },
+  "departures": [
+   {
+    "id": "markha-valley-trek",
+    "title": "Markha Valley Trek",
+    "trip_id": "markha-valley-trek",
+    "season": "summer",
+    "meta": [
+     "9 days · Moderate · max 5,260 m",
+     "Hemis National Park",
+     "Homestays & camps"
+    ],
+    "dates": [
+     {
+      "date": "2027-06-12",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-07-03",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-08-07",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-09-04",
+      "status": "open",
+      "seats_left": null
+     }
+    ],
+    "published": true
+   },
+   {
+    "id": "sham-valley-homestay-trek",
+    "title": "Sham Valley Homestay Trek",
+    "trip_id": "",
+    "season": "summer",
+    "meta": [
+     "5 days · Easy · max 3,900 m",
+     "Villages & monasteries",
+     "Great first trek"
+    ],
+    "dates": [
+     {
+      "date": "2027-05-22",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-06-19",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-07-17",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-09-25",
+      "status": "open",
+      "seats_left": null
+     }
+    ],
+    "published": true
+   },
+   {
+    "id": "kang-yatse-ii-6-250-m",
+    "title": "Kang Yatse II (6,250 m)",
+    "trip_id": "peak-ky2",
+    "season": "summer",
+    "meta": [
+     "12 days · Challenging · trekking peak",
+     "Via Markha Valley",
+     "Summit day with ropes"
+    ],
+    "dates": [
+     {
+      "date": "2027-07-10",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-08-14",
+      "status": "open",
+      "seats_left": null
+     }
+    ],
+    "published": true
+   },
+   {
+    "id": "snow-leopard-trek-hemis",
+    "title": "Snow Leopard Trek, Hemis",
+    "trip_id": "snow-leopard-winter-trek-hemis-national-park",
+    "season": "winter",
+    "meta": [
+     "8 days · Moderate · Rumbak valley",
+     "Local spotters",
+     "Winter homestays"
+    ],
+    "dates": [
+     {
+      "date": "2027-01-18",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-02-15",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-03-08",
+      "status": "open",
+      "seats_left": null
+     }
+    ],
+    "published": true
+   },
+   {
+    "id": "chadar-frozen-zanskar-river",
+    "title": "Chadar — Frozen Zanskar River",
+    "trip_id": "chadar-trek-frozen-zanskar-river",
+    "season": "winter",
+    "meta": [
+     "9 days · Challenging · -25°C nights",
+     "Riverside camps",
+     "Subject to ice conditions"
+    ],
+    "dates": [
+     {
+      "date": "2027-01-16",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-02-06",
+      "status": "open",
+      "seats_left": null
+     }
+    ],
+    "published": true
+   },
+   {
+    "id": "photography-tour-leh-nubra-and-pangong",
+    "title": "Photography Tour: Leh, Nubra & Pangong",
+    "trip_id": "",
+    "season": "summer",
+    "meta": [
+     "8 days · Easy · road journey",
+     "Golden-hour stops",
+     "Monastery festivals"
+    ],
+    "dates": [
+     {
+      "date": "2027-06-26",
+      "status": "open",
+      "seats_left": null
+     },
+     {
+      "date": "2027-09-11",
+      "status": "open",
+      "seats_left": null
+     }
+    ],
+    "published": true
+   }
+  ]
+ }
+}
