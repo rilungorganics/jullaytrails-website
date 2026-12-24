@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jullay Voice Search</title>
+<style>
+:root{--bg:#1d1813;--fg:#fbf6ee;--soft:#c9bba8;--saffron:#E4661B;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;text-align:center;gap:22px}
+.brand{position:fixed;top:16px;left:16px;font-weight:700;letter-spacing:.04em;font-size:.95rem;color:var(--soft)}
+.x{position:fixed;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--fg);font-size:1.3rem;cursor:pointer}
+#mic{width:128px;height:128px;border-radius:50%;border:0;background:var(--saffron);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 40px rgba(228,102,27,.35);transition:transform .15s}
+#mic:active{transform:scale(.95)}
+#mic svg{width:52px;height:52px}
+#mic.live{animation:pulse 1.3s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(228,102,27,.6)}70%{box-shadow:0 0 0 34px rgba(228,102,27,0)}100%{box-shadow:0 0 0 0 rgba(228,102,27,0)}}
+#status{font-size:1.15rem;font-weight:600;min-height:1.4em;max-width:30ch;line-height:1.4}
+#heard{font-size:1.5rem;line-height:1.35;min-height:2.7em;max-width:24ch;color:var(--fg)}
+#heard:empty::before{content:attr(data-ph);color:var(--soft);font-size:1rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--fg);border-radius:999px;padding:12px 20px;font-size:1rem;cursor:pointer}
+.btn.primary{background:var(--saffron);border-color:var(--saffron);color:#fff;font-weight:600}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<div class="brand">JULLAY TRAILS</div>
+<button class="x" id="close" aria-label="Close">✕</button>
+<button id="mic" aria-label="Tap to speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></button>
+<div id="status"></div>
+<div id="heard" data-ph=""></div>
+<div class="row"><button class="btn primary" id="send" hidden></button><button class="btn" id="again" hidden></button></div>
+<script>
+(function(){
+  var qs=new URLSearchParams(location.search), lang=qs.get('lang')||'en-US', L=lang.slice(0,2);
+  var S={
+    en:['Tap the mic and speak','Listening… speak now','Searching…',"I didn't catch that. Tap the mic to try again.",'Microphone access is blocked. Please allow the microphone for this site in your browser settings, or close this and type.','Voice search is not supported in this browser. Please close this and type your question.','Search','Try again','e.g. “Which trek is best for beginners?”'],
+    fr:['Touchez le micro et parlez','Je vous écoute… parlez','Recherche…',"Je n'ai pas compris. Touchez le micro pour réessayer.","L'accès au micro est bloqué. Autorisez le micro pour ce site dans les réglages du navigateur, ou fermez et tapez.","La recherche vocale n'est pas prise en charge par ce navigateur. Fermez et tapez votre question.",'Rechercher','Réessayer','ex. « Quel trek pour débuter ? »'],
+    de:['Tippen Sie aufs Mikro und sprechen Sie','Ich höre zu… bitte sprechen','Suche…','Das habe ich nicht verstanden. Tippen Sie erneut aufs Mikro.','Der Mikrofonzugriff ist blockiert. Erlauben Sie das Mikrofon für diese Seite in den Browser-Einstellungen oder schließen Sie und tippen Sie.','Sprachsuche wird in diesem Browser nicht unterstützt. Bitte schließen und Frage tippen.','Suchen','Nochmal','z. B. „Welcher Trek für Anfänger?“'],
+    it:['Tocca il microfono e parla','Ti ascolto… parla ora','Ricerca…','Non ho capito. Tocca il microfono per riprovare.',"L'accesso al microfono è bloccato. Consenti il microfono per questo sito nelle impostazioni del browser, oppure chiudi e scrivi.",'La ricerca vocale non è supportata da questo browser. Chiudi e scrivi la tua domanda.','Cerca','Riprova','es. “Quale trekking per principianti?”'],
+    es:['Toca el micrófono y habla','Te escucho… habla ahora','Buscando…','No te he entendido. Toca el micrófono para reintentar.','El acceso al micrófono está bloqueado. Permite el micrófono para este sitio en los ajustes del navegador, o cierra y escribe.','La búsqueda por voz no es compatible con este navegador. Cierra y escribe tu pregunta.','Buscar','Reintentar','p. ej. «¿Qué trek es mejor para principiantes?»'],
+    th:['แตะไมค์แล้วพูด','กำลังฟัง… พูดได้เลย','กำลังค้นหา…','ไม่ได้ยินชัด แตะไมค์เพื่อลองอีกครั้ง','ไมโครโฟนถูกบล็อก กรุณาอนุญาตไมโครโฟนสำหรับเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือปิดหน้านี้แล้วพิมพ์','เบราว์เซอร์นี้ไม่รองรับการค้นหาด้วยเสียง กรุณาปิดแล้วพิมพ์คำถาม','ค้นหา','ลองอีกครั้ง','เช่น “เทรคไหนเหมาะกับมือใหม่?”'],
+    vi:['Chạm micro và nói','Đang nghe… hãy nói','Đang tìm…','Tôi chưa nghe rõ. Chạm micro để thử lại.','Micro đang bị chặn. Hãy cho phép micro cho trang này trong cài đặt trình duyệt, hoặc đóng lại và gõ.','Trình duyệt này không hỗ trợ tìm kiếm bằng giọng nói. Hãy đóng lại và gõ câu hỏi.','Tìm kiếm','Thử lại','vd. “Trek nào hợp người mới?”']
+  }[L];
+  var tx=S||null; if(!tx){ tx=['Tap the mic and speak','Listening… speak now','Searching…',"I didn't catch that. Tap the mic to try again.",'Microphone access is blocked. Please allow the microphone for this site in your browser settings, or close this and type.','Voice search is not supported in this browser. Please close this and type your question.','Search','Try again','e.g. “Which trek is best for beginners?”']; }
+  var $=function(i){return document.getElementById(i);}, mic=$('mic'), st=$('status'), heard=$('heard'), send=$('send'), again=$('again');
+  heard.setAttribute('data-ph',tx[8]); send.textContent=tx[6]; again.textContent=tx[7]; document.documentElement.lang=L;
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, live=false, text='', sent=false, tries=0;
+  var bc=null; try{ bc=new BroadcastChannel('jt-voice'); }catch(e){}
+  function deliver(q){
+    if(sent||!q) return; sent=true; st.textContent=tx[2];
+    var msg={type:'jt-voice',text:q,id:Date.now()+'-'+Math.random()};
+    try{ if(window.opener) window.opener.postMessage(msg,'*'); }catch(e){}
+    try{ bc&&bc.postMessage(msg); }catch(e){}
+    try{ localStorage.setItem('jt-voice',JSON.stringify(msg)); }catch(e){}
+    setTimeout(function(){ try{ window.close(); }catch(e){} }, 350);
+  }
+  function idle(msg){ live=false; mic.classList.remove('live'); st.textContent=msg||tx[0]; }
+  function start(){
+    if(!SR){ st.textContent=tx[5]; mic.disabled=true; mic.style.opacity=.4; return; }
+    if(live){ try{rec.stop();}catch(e){} return; }
+    tries++; text=''; heard.textContent=''; send.hidden=true; again.hidden=true;
+    rec=new SR(); rec.lang=lang; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
+    var err=null;
+    rec.onstart=function(){ live=true; mic.classList.add('live'); st.textContent=tx[1]; };
+    rec.onresult=function(ev){ var t=''; for(var i=0;i<ev.results.length;i++) t+=ev.results[i][0].transcript; text=t; heard.textContent=t; };
+    rec.onerror=function(ev){ err=ev.error; };
+    rec.onend=function(){
+      live=false; mic.classList.remove('live');
+      var q=text.trim();
+      if(q){ deliver(q); return; }
+      if(err==='not-allowed'||err==='service-not-allowed'){ idle(tries<2? tx[0] : tx[4]); return; }
+      if(err==='audio-capture'||err==='network'){ idle(tx[4]); return; }
+      idle(tries>1||err==='no-speech'? tx[3] : tx[0]);
+    };
+    try{ rec.start(); }catch(e){ idle(tx[0]); }
+  }
+  mic.addEventListener('click',start);
+  send.addEventListener('click',function(){ deliver(text.trim()); });
+  again.addEventListener('click',start);
+  $('close').addEventListener('click',function(){ try{ window.close(); }catch(e){} history.length>1 && history.back(); });
+  st.textContent=tx[0];
+  // Try to begin listening straight away; browsers that need a tap will show "Tap the mic and speak".
+  start();
+})();
+</script>
+</body></html>
