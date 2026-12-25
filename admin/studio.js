@@ -587,9 +587,13 @@ function publishedNormalized() {
   const p = state.server?.published;
   return p && (p.content || p.collections) ? normalized(p) : null;
 }
+// What visitors see right now: the last publish, or — before anything was published from the
+// studio — the website's original content (which is exactly the studio's starting draft).
+function liveBaseline() {
+  return publishedNormalized() || defaults();
+}
 function differsFromLive() {
-  const live = publishedNormalized();
-  return !live || stable(live) !== stable(state.draft);
+  return stable(liveBaseline()) !== stable(state.draft);
 }
 function markDirty() {
   state.dirty = true;
@@ -607,11 +611,10 @@ function updateDock() {
   saveBtn.classList.toggle('tp-hidden', !state.dirty);
   dockEl.classList.toggle('show', !!(state.dirty || changes));
   document.getElementById('studio')?.classList.toggle('has-dock', !!(state.dirty || changes));
-  if (msg) msg.replaceChildren(h('i'), state.dirty ? 'Unsaved changes' : !publishedNormalized() ? 'Not live yet' : 'Ready to publish');
+  if (msg) msg.replaceChildren(h('i'), state.dirty ? 'Unsaved changes' : 'Ready to publish');
   if (syncEl) {
-    const neverPublished = !publishedNormalized();
     syncEl.className = 'tp-sync ' + (state.dirty ? 'dirty' : changes ? 'draft' : 'live');
-    syncEl.replaceChildren(h('i'), state.dirty ? 'Unsaved' : changes ? (neverPublished ? 'Not live yet' : 'Draft ≠ live') : 'Live');
+    syncEl.replaceChildren(h('i'), state.dirty ? 'Unsaved' : changes ? 'Changes not live' : 'Live');
   }
 }
 
@@ -658,15 +661,7 @@ function diffList() {
   const d = state.draft;
   const out = [];
   const add = (kind, label, text) => out.push({ kind, label, text });
-  if (!publishedNormalized()) {
-    const st = d.content.settings;
-    add('add', 'Contact', [st.email, st.phone, st.whatsapp && 'WhatsApp ' + st.whatsapp, st.instagram && 'Instagram'].filter(Boolean).join(' · ') || 'contact details');
-    for (const [id, p] of Object.entries(d.content.pricing)) if (p.published && p.tiers.length) add('add', 'Price', `${itemName(id)}: ${headline(p)}`);
-    for (const g of d.collections.departures) if (g.published) add('add', 'Departures', `${g.title} (${g.dates.length} dates)`);
-    cmsDiff(add, null);
-    return out;
-  }
-  const live = publishedNormalized();
+  const live = liveBaseline();
   for (const k of ['email', 'phone', 'whatsapp', 'instagram', 'location', 'hours']) {
     if ((live.content.settings[k] || '') !== (d.content.settings[k] || '')) add('chg', 'Contact', `${k}: “${live.content.settings[k] || '—'}” → “${d.content.settings[k] || '—'}”`);
   }
@@ -735,7 +730,7 @@ function previewDraft() {
   const m = modal({
     title: 'Preview changes',
     body: [
-      h('p', { class: 'tp-muted', text: publishedNormalized() ? 'What will change on jullaytrails.com when you publish:' : 'Nothing has been published yet. Publishing will make these live:' }),
+      h('p', { class: 'tp-muted', text: 'What will change on jullaytrails.com when you publish:' }),
       items.length ? h('ul', { class: 'tp-diff' }, items.map((i) => h('li', { class: i.kind }, h('b', { text: i.label }), h('span', { text: i.text })))) : h('p', { class: 'tp-empty', text: 'No differences from the live website.' }),
       state.dirty ? h('p', { class: 'tp-banner', text: 'You have unsaved edits. Publishing saves them first.' }) : null,
     ],
@@ -1154,7 +1149,7 @@ async function renderOverview() {
 
     // 2. website status
     tile({ label: 'Website', onclick: changes ? () => publishDraft(false) : null },
-      big(pub ? 'Live' : 'Not live', null, pub ? `Updated ${ago(pub.updated_at)}` : 'Publish to go live'),
+      big('Live', null, pub ? `Last published ${ago(pub.updated_at)}` : 'Showing the original website'),
       h('span', { class: `tp-pill ${state.dirty ? 'accent' : changes ? 'warn' : 'ok'}`, text: state.dirty ? 'Unsaved edits' : changes ? 'Changes to publish' : 'Up to date' })),
 
     // 3. prices dial
