@@ -55,6 +55,33 @@ const put = (el, ...kids) => { append(el, kids); return el; };
 
 const LOGO = () => s('svg', { viewBox: '0 0 40 24', 'aria-hidden': 'true' }, s('path', { d: 'M2 22 L14 6 L21 14 L27 7 L38 22 Z', fill: 'var(--accent)' }));
 
+// Thin line icons (one style everywhere).
+const ICON_PATHS = {
+  home: ['M3.5 10.5 12 4l8.5 6.5', 'M5.5 9v11h13V9', 'M10 20v-5h4v5'],
+  trips: ['M2.5 19.5 9 8.5l3.6 6 2.4-3.5 6.5 8.5z'],
+  pages: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6M9 16h4'],
+  photos: ['M3.5 6.5h17v13h-17z', 'm3.5 16 5-5 4 4 3-3 5 5', 'M15.5 9.5h.01'],
+  prices: ['M3.5 12.6 11.9 4.2h7.9v7.9l-8.4 8.4z', 'M15.8 8.2h.01'],
+  calendar: ['M4 6h16v14H4z', 'M4 10.5h16M8.5 3.5V8M15.5 3.5V8'],
+  inbox: ['M4 13.5 6.5 5h11l2.5 8.5V19H4z', 'M4 13.5h4.5l1.2 2.5h4.6l1.2-2.5H20'],
+  settings: ['M4 7h10M18 7h2M4 17h4M12 17h8', 'M14 5v4h4V5zM8 15v4h4v-4z'],
+  more: ['M5.5 12h.01M12 12h.01M18.5 12h.01'],
+  arrow: ['M7 17 17 7M9 7h8v8'],
+  chevron: ['m9 6 6 6-6 6'],
+  plus: ['M12 5v14M5 12h14'],
+  upload: ['M12 16V5M7.5 9.5 12 5l4.5 4.5', 'M4.5 15v4.5h15V15'],
+  pen: ['M4 20h4L19.5 8.5l-4-4L4 16z', 'M13.5 6.5l4 4'],
+  globe: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'],
+  shield: ['M12 3.5 19 6v5.5c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6z', 'm9 12 2 2 4-4'],
+  phone: ['M5.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 7 7l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3.5 5.5a2 2 0 0 1 2-2z'],
+  logout: ['M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3', 'M10 17l5-5-5-5M15 12H3'],
+  eye: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'],
+};
+function icon(name, size = 22) {
+  return s('svg', { class: 'tp-ico', width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+    (ICON_PATHS[name] || []).map((d) => s('path', { d })));
+}
+
 // ---------------------------------------------------------------- formatting
 const money = (n, cur = 'INR') => new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n || 0);
 const when = (ms) => new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -143,7 +170,7 @@ function applyTheme(t) {
   root.dataset.studioTheme = t;
   document.documentElement.dataset.studioTheme = t;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'dark' ? '#121110' : '#f6f3ee');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#000000' : '#ececea');
 }
 function toggleTheme() {
   const next = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -153,8 +180,8 @@ function toggleTheme() {
 }
 function themeIcon() {
   return currentTheme() === 'dark'
-    ? s('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'aria-hidden': 'true' }, s('circle', { cx: 12, cy: 12, r: 4 }), s('path', { d: 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }))
-    : s('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'aria-hidden': 'true' }, s('path', { d: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z' }));
+    ? s('svg', { class: 'tp-ico', width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'aria-hidden': 'true' }, s('circle', { cx: 12, cy: 12, r: 4 }), s('path', { d: 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }))
+    : s('svg', { class: 'tp-ico', width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, s('path', { d: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z' }));
 }
 const themeButton = () => h('button', { class: 'tp-btn tp-icon-btn ghost', type: 'button', 'aria-label': 'Switch light or dark mode', 'data-theme-btn': '', onclick: toggleTheme }, themeIcon());
 
@@ -420,38 +447,53 @@ window.addEventListener('focus', silentCheck);
 window.addEventListener('beforeunload', (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ================================================================= APP SHELL
+// [key, label, icon, one-line help]
 const TABS = [
-  ['overview', 'Overview'],
-  ['prices', 'Prices'],
-  ['departures', 'Departures'],
-  ['trips', 'Trips'],
-  ['pages', 'Pages'],
-  ['photos', 'Photos'],
-  ['enquiries', 'Enquiries'],
-  ['settings', 'Settings'],
+  ['overview', 'Home', 'home', 'Your website at a glance'],
+  ['trips', 'Trips', 'trips', 'Treks, tours and expeditions'],
+  ['pages', 'Pages', 'pages', 'Texts and photos in every section'],
+  ['photos', 'Photos', 'photos', 'Upload and organise photos'],
+  ['prices', 'Prices', 'prices', 'Price per person by group size'],
+  ['departures', 'Departures', 'calendar', 'Fixed group dates and seats'],
+  ['enquiries', 'Enquiries', 'inbox', 'Messages from the contact form'],
+  ['settings', 'Settings', 'settings', 'Contact details and security'],
 ];
-let mainEl, navEl, dockEl, syncEl;
+const NAV_GROUPS = [[null, ['overview']], ['Website', ['pages', 'trips', 'photos']], ['Bookings', ['prices', 'departures', 'enquiries']], [null, ['settings']]];
+const PHONE_TABS = ['overview', 'trips', 'photos', 'enquiries'];
+const tabInfo = (k) => TABS.find((t) => t[0] === k);
+let mainEl, navEl, tabEl, dockEl, syncEl;
 
 async function enterApp() {
   state.phase = 'app';
   const root = clear(document.getElementById('studio'));
+  root.classList.add('tp-app');
   syncEl = h('span', { class: 'tp-sync' });
   navEl = h('nav', { class: 'tp-nav', 'aria-label': 'Sections' });
+  tabEl = h('nav', { class: 'tp-tabbar', 'aria-label': 'Sections' });
   mainEl = h('main', { class: 'tp-main', id: 'main' });
-  const saveBtn = h('button', { class: 'tp-btn', type: 'button', text: 'Save draft', onclick: () => saveDraft() });
-  const prevBtn = h('button', { class: 'tp-btn', type: 'button', text: 'Preview', onclick: () => previewDraft() });
+  const saveBtn = h('button', { class: 'tp-btn ghost', type: 'button', text: 'Save', onclick: () => saveDraft() });
+  const prevBtn = h('button', { class: 'tp-btn ghost', type: 'button', onclick: () => previewDraft() }, icon('eye', 18), h('span', { class: 'tp-hide-sm', text: 'Preview' }));
   const pubBtn = h('button', { class: 'tp-btn primary', type: 'button', text: 'Publish', onclick: () => publishDraft(false) });
-  dockEl = h('div', { class: 'tp-dock' }, h('div', { class: 'tp-dock-inner' }, saveBtn, prevBtn, pubBtn));
-  dockEl._btns = { saveBtn, prevBtn, pubBtn };
-  put(root, 
-    h('header', { class: 'tp-top' },
-      h('div', { class: 'tp-top-row' },
-        h('div', { class: 'tp-brand' }, LOGO(), h('div', {}, 'Studio', h('small', { text: 'jullaytrails.com' }))),
-        syncEl, themeButton(),
-        h('button', { class: 'tp-btn tp-icon-btn ghost', type: 'button', 'aria-label': 'Sign out', title: 'Sign out', onclick: signOut },
-          s('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'aria-hidden': 'true' }, s('path', { d: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3' })))),
-      navEl),
-    mainEl, dockEl);
+  const msg = h('span', { class: 'tp-dock-msg' });
+  dockEl = h('div', { class: 'tp-dock', role: 'region', 'aria-label': 'Publish' }, h('div', { class: 'tp-dock-inner' }, msg, saveBtn, prevBtn, pubBtn));
+  dockEl._btns = { saveBtn, prevBtn, pubBtn, msg };
+  const side = h('aside', { class: 'tp-sidebar' },
+    h('div', { class: 'tp-brand' }, LOGO(), h('div', {}, 'Studio', h('small', { text: 'jullaytrails.com' }))),
+    navEl,
+    h('div', { class: 'tp-side-foot' },
+      h('a', { class: 'tp-side-link', href: SITE, target: '_blank', rel: 'noopener' }, icon('globe', 20), 'Open website'),
+      h('button', { class: 'tp-side-link', type: 'button', 'data-theme-btn': '', onclick: toggleTheme }, themeIcon(), 'Light / dark'),
+      h('button', { class: 'tp-side-link', type: 'button', onclick: signOut }, icon('logout', 20), 'Sign out')));
+  put(root,
+    side,
+    h('div', { class: 'tp-shell' },
+      h('header', { class: 'tp-top' },
+        h('div', { class: 'tp-top-row' },
+          h('div', { class: 'tp-brand' }, LOGO(), h('div', {}, 'Studio')),
+          syncEl,
+          h('a', { class: 'tp-btn tp-icon-btn ghost tp-top-site', href: SITE, target: '_blank', rel: 'noopener', 'aria-label': 'Open website', title: 'Open website' }, icon('globe', 20)))),
+      mainEl),
+    dockEl, tabEl);
   renderNav();
   try {
     const sess = await api('GET', '/api/admin/session');
@@ -464,12 +506,33 @@ async function enterApp() {
 }
 
 function renderNav() {
-  clear(navEl);
   const newCount = state.overview?.enquiries?.counts?.new || 0;
-  for (const [key, label] of TABS) {
-    put(navEl, h('button', { type: 'button', class: state.tab === key ? 'on' : '', 'aria-current': state.tab === key ? 'page' : null, onclick: () => go(key) },
-      label, key === 'enquiries' && newCount ? h('span', { class: 'tp-badge', text: newCount }) : null));
-  }
+  const badge = (k) => (k === 'enquiries' && newCount ? h('span', { class: 'tp-badge', text: newCount }) : null);
+  const item = (k) => {
+    const [key, label, ic] = tabInfo(k);
+    return h('button', { type: 'button', class: state.tab === key ? 'on' : '', 'aria-current': state.tab === key ? 'page' : null, onclick: () => go(key) }, icon(ic, 20), h('span', { text: label }), badge(key));
+  };
+  clear(navEl);
+  for (const [title, keys] of NAV_GROUPS) put(navEl, title ? h('div', { class: 'tp-nav-title', text: title }) : null, keys.map(item));
+  clear(tabEl);
+  const moreOn = !PHONE_TABS.includes(state.tab);
+  put(tabEl, PHONE_TABS.map(item), h('button', { type: 'button', class: moreOn ? 'on' : '', 'aria-current': moreOn ? 'page' : null, onclick: openMore }, icon('more', 20), h('span', { text: moreOn ? tabInfo(state.tab)[1] : 'More' })));
+}
+
+// Phone: everything that is not in the tab bar, with a line saying what it is for.
+function openMore() {
+  const m = modal({
+    title: 'Menu',
+    body: [
+      h('div', { class: 'tp-menu' }, TABS.filter(([k]) => !PHONE_TABS.includes(k)).map(([key, label, ic, help]) =>
+        h('button', { type: 'button', class: state.tab === key ? 'on' : '', onclick: () => { m.close(); go(key); } },
+          h('span', { class: 'tp-menu-ic' }, icon(ic, 22)), h('span', {}, h('b', { text: label }), h('small', { text: help })), icon('chevron', 18)))),
+      h('div', { class: 'tp-menu tp-menu-quiet' },
+        h('a', { href: SITE, target: '_blank', rel: 'noopener' }, h('span', { class: 'tp-menu-ic' }, icon('globe', 22)), h('span', {}, h('b', { text: 'Open website' }), h('small', { text: 'jullaytrails.com' })), icon('arrow', 18)),
+        h('button', { type: 'button', 'data-theme-btn': '', onclick: toggleTheme }, h('span', { class: 'tp-menu-ic' }, themeIcon()), h('span', {}, h('b', { text: 'Light / dark' }), h('small', { text: 'Change how the studio looks' })), h('span')),
+        h('button', { type: 'button', onclick: () => { m.close(); signOut(); } }, h('span', { class: 'tp-menu-ic' }, icon('logout', 22)), h('span', {}, h('b', { text: 'Sign out' }), h('small', { text: state.me?.email || '' })), h('span'))),
+    ],
+  });
 }
 
 function go(tab) {
@@ -535,12 +598,16 @@ function markDirty() {
 }
 function updateDock() {
   if (!dockEl) return;
-  const { saveBtn, prevBtn, pubBtn } = dockEl._btns;
+  const { saveBtn, prevBtn, pubBtn, msg } = dockEl._btns;
   const changes = state.draft ? differsFromLive() : false;
   saveBtn.disabled = !state.dirty;
   prevBtn.disabled = !changes && !state.dirty;
-  pubBtn.disabled = !changes;
-  saveBtn.textContent = state.dirty ? 'Save draft' : 'Saved';
+  pubBtn.disabled = !changes && !state.dirty;
+  saveBtn.textContent = state.dirty ? 'Save' : 'Saved';
+  saveBtn.classList.toggle('tp-hidden', !state.dirty);
+  dockEl.classList.toggle('show', !!(state.dirty || changes));
+  document.getElementById('studio')?.classList.toggle('has-dock', !!(state.dirty || changes));
+  if (msg) msg.replaceChildren(h('i'), state.dirty ? 'Unsaved changes' : !publishedNormalized() ? 'Not live yet' : 'Ready to publish');
   if (syncEl) {
     const neverPublished = !publishedNormalized();
     syncEl.className = 'tp-sync ' + (state.dirty ? 'dirty' : changes ? 'draft' : 'live');
@@ -1027,111 +1094,175 @@ async function refreshOverviewBadge() {
   try { state.overview = await api('GET', '/api/admin/overview'); renderNav(); } catch { /* ignore */ }
 }
 
-// ================================================================= OVERVIEW
+// ================================================================= HOME (overview)
+const IST = 'Asia/Kolkata';
+const istHour = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: 'numeric', hour12: false }).format(new Date()));
+const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: IST }).format(new Date());
+const daysUntil = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(todayIso() + 'T00:00:00Z')) / 86400000);
+function ago(ms) {
+  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const hrs = Math.round(m / 60);
+  if (hrs < 24) return `${hrs} h ago`;
+  const d = Math.round(hrs / 24);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+// A tile: a small label, then whatever it shows. Tiles that lead somewhere are buttons.
+function tile({ label, cls = '', to, onclick, ico }, ...body) {
+  const go2 = onclick || (to ? () => go(to) : null);
+  const head = h('div', { class: 'tp-tile-head' }, h('span', { text: label }), go2 ? h('span', { class: 'tp-tile-go' }, icon(ico || 'arrow', 16)) : null);
+  return h(go2 ? 'button' : 'div', { class: `tp-tile ${cls}`, type: go2 ? 'button' : null, onclick: go2 }, head, body);
+}
+const big = (value, unit, sub) => h('div', { class: 'tp-big' }, h('b', { text: value }), unit ? h('em', { text: unit }) : null, sub ? h('small', { text: sub }) : null);
+
 async function renderOverview() {
-  const box = h('div', { class: 'tp-main-inner tp-field' }, h('div', { class: 'tp-boot' }, h('div', { class: 'tp-spinner' })));
-  put(mainEl, h('div', { class: 'tp-page-head' }, h('div', {}, h('h1', { text: 'Overview' }), h('p', { text: `Signed in as ${state.me?.email || ''}` }))), box);
+  const hello = istHour() < 12 ? 'Good morning' : istHour() < 17 ? 'Good afternoon' : 'Good evening';
+  const today = new Intl.DateTimeFormat('en-GB', { timeZone: IST, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const box = h('div', { class: 'tp-bento' }, h('div', { class: 'tp-boot tp-full' }, h('div', { class: 'tp-spinner' })));
+  put(mainEl, h('div', { class: 'tp-page-head tp-home-head' }, h('div', {}, h('p', { class: 'tp-kicker', text: today }), h('h1', { text: hello }), h('p', { text: 'Here is how jullaytrails.com is doing.' }))), box);
   let o;
   try { o = await api('GET', '/api/admin/overview'); state.overview = o; renderNav(); }
-  catch (e) { put(clear(box), h('p', { class: 'tp-empty', text: errorText(e) })); return; }
+  catch (e) { put(clear(box), h('p', { class: 'tp-empty tp-full', text: errorText(e) })); return; }
   if (state.tab !== 'overview') return;
+
+  const live = publishedNormalized();
   const pricing = state.draft.content.pricing;
-  const livePricing = publishedNormalized()?.content.pricing || {};
-  const liveDeps = publishedNormalized()?.collections.departures || [];
-  const totalItems = state.catalog.items.length;
+  const livePricing = live?.content.pricing || {};
+  const totalItems = priceItems().length || state.catalog.items.length;
   const livePriced = Object.values(livePricing).filter((p) => p.published && p.tiers.length).length;
   const draftPriced = Object.values(pricing).filter((p) => p.published && p.tiers.length).length;
-  const today = new Date().toISOString().slice(0, 10);
-  const upcoming = liveDeps.filter((g) => g.published).reduce((n, g) => n + g.dates.filter((d) => d.date >= today).length, 0);
+  const deps = (live ? live.collections.departures : state.draft.collections.departures).filter((g) => g.published);
+  const t0 = todayIso();
+  const upcoming = deps.flatMap((g) => g.dates.filter((d) => d.date >= t0).map((d) => ({ ...d, title: g.title }))).sort((a, b) => a.date.localeCompare(b.date));
+  const next = upcoming.find((d) => d.status !== 'full') || upcoming[0];
   const pub = o.content.published.content;
   const changes = differsFromLive();
   const c = o.enquiries.counts;
+  const week = o.enquiries.last7.reduce((n, d) => n + d.count, 0);
+  const answered = c.all ? Math.round(((c.contacted + c.resolved) / c.all) * 100) : 0;
+  const codes = o.security.recovery_remaining;
 
-  put(clear(box), 
-    o.security.recovery_remaining < 4 ? h('div', { class: 'tp-banner' }, h('span', { text: `Only ${o.security.recovery_remaining} recovery codes left.` }), h('button', { class: 'tp-btn sm', type: 'button', text: 'Make new codes', onclick: () => go('settings') })) : null,
-    h('div', { class: 'tp-cards three' },
-      h('div', { class: 'tp-card tp-stat' }, h('span', { class: 'tp-muted tp-small', text: 'System' }), h('b', {}, h('span', { class: 'tp-dot' }), 'Online'), h('span', { class: 'tp-small tp-muted', text: 'API and database are healthy' })),
-      h('div', { class: 'tp-card tp-stat' }, h('span', { class: 'tp-muted tp-small', text: 'Website content' }),
-        h('b', { text: pub ? `Live v${pub.version}` : 'Not published' }),
-        h('span', { class: `tp-pill ${state.dirty ? 'accent' : changes ? 'warn' : 'ok'}`, text: state.dirty ? 'Unsaved edits' : changes ? 'Draft has unpublished changes' : 'Draft = live' })),
-      h('div', { class: 'tp-card tp-stat' }, h('span', { class: 'tp-muted tp-small', text: 'New enquiries' }), h('b', { text: c.new }), h('span', { class: 'tp-small tp-muted', text: `${c.all} total` }))),
-    h('div', { class: 'tp-cards' },
-      h('div', { class: 'tp-card' }, h('div', { class: 'tp-card-head' }, h('h3', { text: 'Enquiry pulse' }), h('span', { class: 'tp-muted tp-small', text: 'Last 7 days' })), pulseChart(o.enquiries.last7)),
-      h('div', { class: 'tp-card' }, h('h3', { text: 'Enquiry pipeline' }), donut([['New', c.new, 'var(--accent)'], ['Contacted', c.contacted, 'var(--warn)'], ['Resolved', c.resolved, 'var(--ok)']]))),
-    h('div', { class: 'tp-card' }, h('h3', { text: 'Website coverage' }),
-      bar('Trips with a live price', livePriced, totalItems, draftPriced !== livePriced ? `${draftPriced} in draft` : ''),
-      bar('Departure groups shown', liveDeps.filter((g) => g.published).length, Math.max(liveDeps.length, state.draft.collections.departures.length)),
-      bar('Upcoming departure dates', upcoming, Math.max(upcoming, 12), 'goal: 12+')),
-    h('div', { class: 'tp-card' }, h('h3', { text: 'Jump to' }),
-      h('div', { class: 'tp-jump' }, [
-        ['prices', 'Prices', `${draftPriced}/${totalItems} trips priced`],
-        ['departures', 'Departures', `${state.draft.collections.departures.length} groups`],
-        ['enquiries', 'Enquiries', `${c.new} new`],
-        ['settings', 'Contact details', 'Email, WhatsApp, Instagram'],
-        ['settings', 'Security', 'Two-step login'],
-      ].map(([tab, t, sub]) => h('button', { type: 'button', onclick: () => go(tab) }, h('b', { text: t }), h('span', { text: sub }))))),
-    h('div', { class: 'tp-card' }, h('div', { class: 'tp-card-head' }, h('h3', { text: 'Recent enquiries' }), h('button', { class: 'tp-btn sm', type: 'button', text: 'See all', onclick: () => { state.enq.status = 'all'; go('enquiries'); } })),
-      o.enquiries.recent.length ? h('div', { class: 'tp-list' }, o.enquiries.recent.map((it) => h('button', { class: 'tp-item', type: 'button', onclick: () => openEnquiry(it.id, () => go('overview')) },
-        h('span', { class: 't', text: `${flag(it.country)} ${it.name}`.trim() }), h('span', { class: 's', text: it.trip || '—' }),
-        h('span', { class: 'r' }, h('span', { class: `tp-pill ${it.status === 'new' ? 'accent' : it.status === 'contacted' ? 'warn' : 'ok'}`, text: it.status }), h('span', { class: 'tp-small tp-muted', text: when(it.created_at) })))))
-        : h('p', { class: 'tp-empty', text: 'No enquiries yet. They appear here as soon as someone uses the contact form.' })),
+  put(clear(box),
+    codes < 4 ? h('div', { class: 'tp-banner tp-full' }, h('span', { text: `Only ${codes} recovery codes left.` }), h('button', { class: 'tp-btn sm', type: 'button', text: 'Make new codes', onclick: () => go('settings') })) : null,
+
+    // 1. enquiries — the dark tile
+    tile({ label: 'New enquiries', cls: 'ink span2', to: 'enquiries' },
+      h('div', { class: 'tp-tile-split' },
+        big(String(c.new), null, `${week} this week · ${c.all} in total`),
+        sparkline(o.enquiries.last7))),
+
+    // 2. website status
+    tile({ label: 'Website', onclick: changes ? () => publishDraft(false) : null },
+      big(pub ? 'Live' : 'Not live', null, pub ? `Updated ${ago(pub.updated_at)}` : 'Publish to go live'),
+      h('span', { class: `tp-pill ${state.dirty ? 'accent' : changes ? 'warn' : 'ok'}`, text: state.dirty ? 'Unsaved edits' : changes ? 'Changes to publish' : 'Up to date' })),
+
+    // 3. prices dial
+    tile({ label: 'Trips with prices', to: 'prices' },
+      dial(livePriced, totalItems, draftPriced !== livePriced ? `${draftPriced} in draft` : `of ${totalItems}`)),
+
+    // 4. quick actions — what you usually come here to do
+    h('div', { class: 'tp-tile tp-actions tp-full' },
+      h('div', { class: 'tp-tile-head' }, h('span', { text: 'What would you like to do?' })),
+      h('div', { class: 'tp-action-grid' }, [
+        ['trips', 'trips', 'Edit a trip', 'Days, photos, text'],
+        ['pages', 'pen', 'Change website text', 'Any section'],
+        ['photos', 'upload', 'Add photos', 'Straight to ImageKit'],
+        ['prices', 'prices', 'Update prices', 'By group size'],
+        ['departures', 'calendar', 'Add group dates', 'Seats and status'],
+        ['settings', 'phone', 'Contact details', 'Email, WhatsApp'],
+      ].map(([to, ic, t, sub]) => h('button', { type: 'button', onclick: () => go(to) }, h('span', { class: 'tp-action-ic' }, icon(ic, 22)), h('b', { text: t }), h('small', { text: sub }))))),
+
+    // 5. next departure
+    tile({ label: 'Next departure', to: 'departures' },
+      next ? big(String(Math.max(0, daysUntil(next.date))), daysUntil(next.date) === 1 ? 'day' : 'days', `${next.title} · ${niceDate(next.date)}`) : big('—', null, 'No dates yet')),
+
+    // 6. security
+    tile({ label: 'Two-step login', to: 'settings' },
+      big('On', null, `${codes} of 10 recovery codes left`),
+      h('div', { class: 'tp-dots', role: 'img', 'aria-label': `${codes} of 10 recovery codes left` }, Array.from({ length: 10 }, (_, i) => h('i', { class: i < codes ? 'on' : '' })))),
+
+    // 7. reply rate
+    tile({ label: 'Enquiries answered', cls: 'span2 hot', to: 'enquiries' },
+      big(String(answered), '%', c.all ? `${c.contacted + c.resolved} of ${c.all} contacted or resolved` : 'No enquiries yet'),
+      segments([['New', c.new, 'accent'], ['Contacted', c.contacted, 'mid'], ['Resolved', c.resolved, 'ink']])),
+
+    // 8. dates per month
+    tile({ label: 'Group dates ahead', cls: 'span2', to: 'departures' },
+      big(String(upcoming.length), upcoming.length === 1 ? 'date' : 'dates', `${deps.length} groups on the website · next 12 months`), monthBars(upcoming)),
+
+    // 9. latest enquiries
+    h('div', { class: 'tp-tile span2 tp-recent' },
+      h('div', { class: 'tp-tile-head' }, h('span', { text: 'Latest enquiries' }), h('button', { class: 'tp-link', type: 'button', text: 'See all', onclick: () => { state.enq.status = 'all'; go('enquiries'); } })),
+      o.enquiries.recent.length ? h('div', { class: 'tp-rows' }, o.enquiries.recent.slice(0, 4).map((it) => h('button', { type: 'button', onclick: () => openEnquiry(it.id, () => go('overview')) },
+        h('span', { class: 'tp-avatar', text: (it.name || '?').trim().charAt(0).toUpperCase() }),
+        h('span', { class: 'tp-row-main' }, h('b', { text: `${it.name} ${flag(it.country)}`.trim() }), h('small', { text: it.trip || 'General enquiry' })),
+        h('span', { class: 'tp-row-end' }, h('span', { class: `tp-pill ${it.status === 'new' ? 'accent' : it.status === 'contacted' ? 'warn' : 'ok'}`, text: it.status }), h('small', { text: ago(it.created_at) })))))
+        : h('p', { class: 'tp-muted tp-small', text: 'No enquiries yet. They appear here as soon as someone uses the contact form.' })),
   );
-  requestAnimationFrame(() => box.querySelectorAll('.tp-bar-fill').forEach((b) => { b.style.width = b.dataset.w; }));
 }
 
-function bar(label, value, total, extra = '') {
-  const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0;
-  return h('div', { class: 'tp-bar' },
-    h('div', { class: 'tp-bar-head' }, h('span', { text: label }), h('b', { text: `${value}/${total}${extra ? ' · ' + extra : ''}` })),
-    h('div', { class: 'tp-bar-track', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label }, h('div', { class: 'tp-bar-fill', dataset: { w: pct + '%' } })));
+// ---- small charts, drawn in one thin-line style ----
+function smoothPath(pts, floor = Infinity) {
+  const c = (v) => Math.min(floor, v).toFixed(1);
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${c(p1[1] + (p2[1] - p0[1]) / 6)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${c(p2[1] - (p3[1] - p1[1]) / 6)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
 }
-
-function pulseChart(days) {
-  const W = 320, H = 150, P = { l: 10, r: 14, t: 24, b: 26 };
+function sparkline(days) {
+  const W = 260, H = 96, P = { l: 6, r: 10, t: 14, b: 22 };
   const max = Math.max(2, ...days.map((d) => d.count));
   const x = (i) => P.l + (i * (W - P.l - P.r)) / (days.length - 1);
   const y = (v) => H - P.b - (v / max) * (H - P.t - P.b);
   const pts = days.map((d, i) => [x(i), y(d.count)]);
-  // Catmull-Rom → cubic Bézier for a smooth curve
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(H - P.b, p1[1] + (p2[1] - p0[1]) / 6)];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(H - P.b, p2[1] - (p3[1] - p1[1]) / 6)];
-    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  const gid = 'g' + Math.random().toString(36).slice(2, 8);
+  const line = smoothPath(pts, H - P.b);
   const last = pts[pts.length - 1];
-  const total = days.reduce((n, x2) => n + x2.count, 0);
-  return h('div', {},
-    s('svg', { class: 'tp-chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Enquiries per day for the last 7 days: ${days.map((x2) => x2.count).join(', ')}` },
-      s('defs', {}, s('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: '0%', 'stop-color': 'var(--accent)', 'stop-opacity': '.32' }), s('stop', { offset: '100%', 'stop-color': 'var(--accent)', 'stop-opacity': '0' }))),
-      [0, .5, 1].map((f) => s('line', { class: 'grid', x1: P.l, x2: W - P.r, y1: y(max * f), y2: y(max * f) })),
-      s('path', { d: `${d} L${last[0]},${H - P.b} L${pts[0][0]},${H - P.b} Z`, fill: `url(#${gid})` }),
-      s('path', { class: 'line', d }),
-      pts.slice(0, -1).map(([cx, cy]) => s('circle', { class: 'node', cx, cy, r: 3.2 })),
-      s('circle', { class: 'halo', cx: last[0], cy: last[1], r: 9 }),
-      s('circle', { class: 'focal', cx: last[0], cy: last[1], r: 5 }),
-      s('text', { class: 'val', x: last[0], y: last[1] - 12, 'text-anchor': 'end' }, `${days[days.length - 1].count} today`),
-      days.map((dd, i) => s('text', { class: 'axis', x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle' }, dayLabel(dd.day)))),
-    h('p', { class: 'tp-small tp-muted', text: `${total} enquir${total === 1 ? 'y' : 'ies'} this week` }));
+  return s('svg', { class: 'tp-spark', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Enquiries in the last 7 days: ${days.map((d) => d.count).join(', ')}` },
+    s('line', { class: 'base', x1: P.l, x2: W - P.r, y1: H - P.b, y2: H - P.b }),
+    days.map((d, i) => s('line', { class: 'tick', x1: x(i), x2: x(i), y1: H - P.b, y2: H - P.b + 4 })),
+    s('path', { class: 'area', d: `${line} L${last[0]},${H - P.b} L${pts[0][0]},${H - P.b} Z` }),
+    s('path', { class: 'line', d: line }),
+    s('circle', { class: 'halo', cx: last[0], cy: last[1], r: 8 }),
+    s('circle', { class: 'dot', cx: last[0], cy: last[1], r: 4 }),
+    days.map((d, i) => s('text', { class: 'axis', x: x(i), y: H - 4, 'text-anchor': 'middle' }, dayLabel(d.day).charAt(0))));
 }
-
-function donut(parts) {
+function dial(value, total, sub) {
+  const N = 40, start = 135, sweep = 270, R1 = 46, R2 = 54, on = total ? Math.round((value / total) * N) : 0;
+  const ticks = Array.from({ length: N + 1 }, (_, i) => {
+    const a = ((start + (i * sweep) / N) * Math.PI) / 180;
+    const long = i % 5 === 0;
+    return s('line', { class: i <= on && value ? 'on' : '', x1: (60 + Math.cos(a) * (long ? R1 - 4 : R1)).toFixed(2), y1: (60 + Math.sin(a) * (long ? R1 - 4 : R1)).toFixed(2), x2: (60 + Math.cos(a) * R2).toFixed(2), y2: (60 + Math.sin(a) * R2).toFixed(2) });
+  });
+  return h('div', { class: 'tp-dial' },
+    s('svg', { viewBox: '0 0 120 120', role: 'img', 'aria-label': `${value} of ${total}` }, ticks,
+      s('text', { class: 'num', x: 60, y: 64 }, String(value)), s('text', { class: 'sub', x: 60, y: 80 }, sub || '')));
+}
+function segments(parts) {
   const total = parts.reduce((n, p) => n + p[1], 0);
-  const R = 52, C = 2 * Math.PI * R;
-  let off = 0;
-  const segs = total ? parts.filter((p) => p[1] > 0).map(([, v, color]) => {
-    const len = (v / total) * C;
-    const el = s('circle', { cx: 70, cy: 70, r: R, fill: 'none', stroke: color, 'stroke-width': 16, 'stroke-dasharray': `${Math.max(0, len - 2)} ${C}`, 'stroke-dashoffset': -off, transform: 'rotate(-90 70 70)', 'stroke-linecap': 'butt' });
-    off += len;
-    return el;
-  }) : [];
-  return h('div', { class: 'tp-donut-wrap' },
-    s('svg', { class: 'tp-donut', viewBox: '0 0 140 140', role: 'img', 'aria-label': parts.map((p) => `${p[0]} ${p[1]}`).join(', ') },
-      s('circle', { class: 'track', cx: 70, cy: 70, r: R, 'stroke-width': 16 }), segs,
-      s('text', { class: 'num', x: 70, y: 74 }, String(total)), s('text', { class: 'lbl', x: 70, y: 92 }, 'enquiries')),
-    h('div', { class: 'tp-legend' }, parts.map(([l, v, color]) => { const sw = h('i'); sw.style.background = color; return h('div', {}, sw, `${l}: `, h('b', { text: v })); })));
+  return h('div', { class: 'tp-seg-bar-wrap' },
+    h('div', { class: 'tp-seg-bar', role: 'img', 'aria-label': parts.map((p) => `${p[0]} ${p[1]}`).join(', ') },
+      total ? parts.filter((p) => p[1]).map(([, v, k]) => { const b = h('i', { class: k }); b.style.flexGrow = v; return b; }) : h('i', { class: 'empty' })),
+    h('div', { class: 'tp-seg-legend' }, parts.map(([l, v, k]) => h('span', {}, h('i', { class: k }), `${l} `, h('b', { text: v })))));
+}
+function monthBars(dates) {
+  const now = todayIso();
+  let y = Number(now.slice(0, 4)), m = Number(now.slice(5, 7));
+  const months = [];
+  for (let i = 0; i < 12; i++) { months.push([y, m]); m++; if (m > 12) { m = 1; y++; } }
+  const counts = months.map(([yy, mm]) => dates.filter((d) => Number(d.date.slice(0, 4)) === yy && Number(d.date.slice(5, 7)) === mm).length);
+  const max = Math.max(1, ...counts);
+  const W = 520, H = 120, bw = 22, gap = (W - 12 * bw) / 11;
+  const top = counts.indexOf(Math.max(...counts));
+  return s('svg', { class: 'tp-bars', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': months.map(([yy, mm], i) => `${new Date(Date.UTC(yy, mm - 1, 1)).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}: ${counts[i]}`).join(', ') },
+    months.map(([yy, mm], i) => {
+      const bh = counts[i] ? 10 + (counts[i] / max) * (H - 36) : 4;
+      const x = i * (bw + gap);
+      return [s('rect', { class: counts[i] && i === top ? 'top' : counts[i] ? 'on' : '', x: x.toFixed(1), y: (H - 18 - bh).toFixed(1), width: bw, height: bh.toFixed(1), rx: 11 }),
+        s('text', { class: 'axis', x: (x + bw / 2).toFixed(1), y: H - 4, 'text-anchor': 'middle' }, new Date(Date.UTC(yy, mm - 1, 1)).toLocaleString('en-GB', { month: 'narrow', timeZone: 'UTC' }))];
+    }));
 }
 
 // ================================================================= SETTINGS
@@ -1362,7 +1493,7 @@ function mediaBrowser({ folder = MEDIA_ROOT, accept = 'image', onPick, multiple 
     catch (e) { clear(grid); put(grid, h('p', { class: 'tp-error', text: errorText(e) })); return; }
     if (cur !== f) return;
     clear(grid);
-    for (const sub of r.folders) put(chips, h('button', { type: 'button', onclick: () => load(sub.path) }, '📁 ', sub.name));
+    for (const sub of r.folders) put(chips, h('button', { type: 'button', onclick: () => load(sub.path) }, s('svg', { class: 'tp-ico', width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, s('path', { d: 'M3.5 6.5h6l2 2h9v10h-17z' })), sub.name));
     const files = r.files.filter((x) => (accept === 'video' ? x.type === 'video' : accept === 'any' ? true : x.type === 'image'));
     if (!files.length) put(grid, h('p', { class: 'tp-empty', text: r.folders.length ? 'No files here — open a folder above, or upload.' : 'No files in this folder yet. Upload one.' }));
     for (const x of files) {
@@ -1641,7 +1772,7 @@ function renderTrips() {
       if (g !== last) { put(list, h('div', { class: 'tp-group-title', text: g })); last = g; }
       const cover = tripCover(t);
       put(list, h('button', { class: 'tp-item has-thumb', type: 'button', onclick: () => editTrip(t) },
-        cover ? h('img', { class: 'tp-item-thumb', src: thumb(cover, 160), alt: '', loading: 'lazy' }) : h('span', { class: 'tp-item-thumb empty', text: t.kind === 'peak' ? '⛰' : '🥾' }),
+        cover ? h('img', { class: 'tp-item-thumb', src: thumb(cover, 160), alt: '', loading: 'lazy' }) : h('span', { class: 'tp-item-thumb empty' }, icon('trips', 22)),
         h('span', { class: 't', text: t.data.n }),
         h('span', { class: 's', text: t.kind === 'peak' ? `${(t.data.h || 0).toLocaleString('en-IN')} m · ${t.data.nd} days` : `${t.data.d || ''}${t.data.df ? ' · ' + t.data.df : ''}` }),
         h('span', { class: 'r' },
