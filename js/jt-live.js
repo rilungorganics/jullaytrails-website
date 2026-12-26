@@ -461,7 +461,7 @@
     }
     else if (f.t === 'bg') {
       var u = v && safeUrl(v.src);
-      if (u) node.style.setProperty('--hero-photo', 'url("' + sized(u, window.matchMedia('(max-width:760px)').matches ? 900 : 2000) + '")');
+      if (u) node.style.setProperty('--hero-photo', 'url("' + sized(u, window.matchMedia('(max-width:760px)').matches ? '1300,h-1800,fo-center' : 2400) + '")');
     }
     else if (f.t === 'class') { if (typeof v === 'string' && /^[a-z-]{0,20}$/.test(v)) node.className = v; }
   }
