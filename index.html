@@ -1289,6 +1289,12 @@ h1,h2,h3,h4{font-weight:700; letter-spacing:-.025em; line-height:1.1;}
   .hero-stats strong{font-size:1.2rem;}
 }
 
+/* hero colours: brighter blue, stronger contrast (applies to any hero photo; to undo, set filter:none) */
+.hero{background:#0b4fc0;}
+.hero::before{content:''; position:absolute; inset:0; z-index:0; background:var(--hero-photo) center 62%/cover no-repeat; filter:hue-rotate(-6deg) brightness(1.16) contrast(1.1) saturate(1.2);}
+.hero-inner h1 em{color:#ffd678;}
+.hero-inner > p{font-weight:500;}
+
 </style>
 </head>
 <body>
